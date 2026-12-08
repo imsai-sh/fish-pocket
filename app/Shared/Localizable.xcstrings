@@ -239,6 +239,40 @@
         }
       }
     },
+    "点一下打开选好的 Mini App；放几个就有几个。" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Tap to open the Mini App it is set to; add as many as you like."
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Toca para abrir el Mini App elegido; añade los que quieras."
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "タップで選んだミニアプリを開きます。いくつでも置けます。"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "탭하면 선택한 미니 앱이 열려요. 여러 개 놓아도 됩니다."
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "點一下開啟選好的 Mini App；放幾個就有幾個。"
+        }
+      }
+    }
+  },
     "登录后，对话、语音和生图的内容经 Fish Pocket 服务器交给模型服务方处理。按法律要求，服务器保存你发出的消息文字、生图提示词和访问日志 6 个月。" : {
       "localizations" : {
         "en" : {
