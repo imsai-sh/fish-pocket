@@ -135,6 +135,10 @@
     # card under the command that connects one (a Bot asks with DS Bot's own card instead).
     - id: ios-connectors
       name: ./plugins/ios-connectors/index.mjs
+    # 润色 in the composer: the app asks this route to rewrite a draft before it is sent. One model
+    # call, recorded nowhere; the app passes the route (global default or 设置 → 润色模型).
+    - id: ios-polish
+      name: ./plugins/ios-polish/index.mjs
     # Third model route next to the DeepSeek account and API-key routes: DeepSeek
     # models paid with Fish Pocket credits. Its own entry, never a profile in
     # llm-pi-ai's settings: config for llm-pi-ai here would override the user's

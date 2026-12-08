@@ -1,6 +1,108 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "先选一个模型" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Pick a model first"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Elige un modelo primero"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "先にモデルを選んでください"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "먼저 모델을 골라 주세요"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "先選一個模型"
+        }
+      }
+    }
+  },
+    "已润色，可在「＋」里撤销" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Polished — undo it from the + menu"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Pulido; puedes deshacerlo en el menú +"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整えました。「＋」から元に戻せます"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬었어요. 「＋」에서 되돌릴 수 있어요"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "已潤飾，可在「＋」裡復原"
+        }
+      }
+    }
+  },
+    "撤销润色" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Undo polish"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Deshacer el pulido"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整えるのを元に戻す"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬기 취소"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "復原潤飾"
+        }
+      }
+    }
+  },
     "欢迎使用 Fish Pocket" : {
       "localizations" : {
         "en" : {
@@ -239,6 +341,142 @@
         }
       }
     },
+    "润色" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Polish"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Pulir"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整える"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬기"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "潤飾"
+        }
+      }
+    }
+  },
+    "润色会用%@" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Polish will use %@"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "El pulido usará %@"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整えるときは %@ を使います"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬을 때 %@을(를) 사용해요"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "潤飾會使用 %@"
+        }
+      }
+    }
+  },
+    "润色模型" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Model for polish"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Modelo para pulir"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整えるときのモデル"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬기에 쓸 모델"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "潤飾模型"
+        }
+      }
+    }
+  },
+    "润色没有返回内容，请稍后再试" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Polish returned nothing; try again in a moment"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "El pulido no devolvió nada; inténtalo de nuevo"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "整えた結果が空でした。もう一度お試しください"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "다듬은 결과가 비어 있어요. 잠시 후 다시 시도해 주세요"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "潤飾沒有回傳內容，請稍後再試"
+        }
+      }
+    }
+  },
     "登录后，对话、语音和生图的内容经 Fish Pocket 服务器交给模型服务方处理。按法律要求，服务器保存你发出的消息文字、生图提示词和访问日志 6 个月。" : {
       "localizations" : {
         "en" : {
@@ -613,6 +851,40 @@
         }
       }
     },
+    "跟随默认模型" : {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Follow the default model"
+        }
+      },
+      "es": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Seguir el modelo predeterminado"
+        }
+      },
+      "ja": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "既定のモデルに従う"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "기본 모델 따르기"
+        }
+      },
+      "zh-Hant": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "跟隨預設模型"
+        }
+      }
+    }
+  },
     "需要你的同意" : {
       "localizations" : {
         "en" : {
