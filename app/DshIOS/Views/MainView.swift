@@ -2462,7 +2462,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
     /// cancelled. The spring sets off at the finger's speed, so the drawer does not lurch or stall
     /// as the finger leaves it.
     ///
-    /// Opened or closed, it ticks on the way, seven tenths of what was left behind it (`tickDelay`):
+    /// Opened or closed, it ticks on the way, half of what was left behind it (`tickDelay`):
     /// as the finger let go, the tick fell on the spring's first frame and made any unevenness there
     /// feel stronger; at the spring's end it came well after the drawer looked there.
     private func settle(velocity: CGFloat?, width: CGFloat) {
@@ -2491,14 +2491,14 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
         }
     }
 
-    /// When the spring has taken the drawer seven tenths of the way it had left. The drawer's spring
+    /// When the spring has taken the drawer half the way it had left. The drawer's spring
     /// has no bounce, so it is critically damped: the share covered by time t is
     /// 1 − (1 + (ω − v)·t)·e^(−ω·t), with ω = 2π / duration and v its starting speed (as a share of the
-    /// way per second). About 0.14 s from a standstill, 0.07 s at the fastest it starts.
+    /// way per second). About 0.09 s from a standstill, 0.04 s at the fastest it starts.
     private static func tickDelay(speed: Double) -> TimeInterval {
         let omega = 2 * .pi / Spring.drawer.duration
         var t = 0.0
-        while t < Spring.drawer.duration, 1 - (1 + (omega - speed) * t) * exp(-omega * t) < 0.7 { t += 0.002 }
+        while t < Spring.drawer.duration, 1 - (1 + (omega - speed) * t) * exp(-omega * t) < 0.5 { t += 0.002 }
         return t
     }
 }
