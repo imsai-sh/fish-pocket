@@ -57,8 +57,8 @@ struct DrawerView: View {
     var openInWindow: ((String) -> Void)?
     var style = Style.sidebar
     /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
-    /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and Bot is a row
-    /// like the others above 会话, with the three Bots or groups that moved last (`botRows`).
+    /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and in place of
+    /// the Bot entry the three Bots or groups that moved last stand above 会话 (`botRows`).
     var overTabs = false
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
 
@@ -392,11 +392,9 @@ struct DrawerView: View {
         if let target = workspace ?? app.workspaces.first { newConversation(target) }
     }
 
-    /// Over the tab bar: Bot as a row the size of the others, and under it the three Bots or groups
-    /// whose chats moved last. The rest are on the Bot tab.
-    @ViewBuilder
+    /// Over the tab bar: the three Bots or groups whose chats moved last, with no Bot row over them
+    /// (the rows say what they are). The rest are on the Bot tab.
     private var botRows: some View {
-        BotDrawerEntry(compact: true).plainRow()
         ForEach(recentBots) { recentBotRow($0) }
     }
 

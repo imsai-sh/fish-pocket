@@ -120,9 +120,6 @@ struct RoomAvatar: View {
 /// right now — what waits on the user, then who is working, then news.
 struct BotDrawerEntry: View {
     @Environment(AppModel.self) private var app
-    /// A row the size of the drawer's others, the Bot tab's icon in place of the faces: the
-    /// drawer over an iPhone's tab bar, where the Bots that moved last follow it.
-    var compact = false
 
     var body: some View {
         let team = app.botTeam
@@ -131,17 +128,13 @@ struct BotDrawerEntry: View {
             team.openRequest = BotOpenRequest(route: nil)
         } label: {
             HStack(spacing: 12) {
-                if compact {
-                    Image("fp.bot").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                } else {
-                    faces
-                }
+                faces
                 Text("Bot").font(.subheadline).foregroundStyle(Palette.ink).layoutPriority(1)
                 Spacer(minLength: 8)
                 status
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, compact ? 0 : 6)
+            .padding(.vertical, 6)
             .frame(minHeight: 46)
             .contentShape(Rectangle())
         }
