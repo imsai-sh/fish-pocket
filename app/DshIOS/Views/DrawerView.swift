@@ -55,10 +55,13 @@ struct DrawerView: View {
     var searchRequest = 0
     /// Open a session in a window of its own, where the system has windows.
     var openInWindow: ((String) -> Void)?
+    /// Open a Mini App from its row, the drawer going as it opens.
+    var openMiniApp: (String) -> Void = MiniAppPresenter.open
     var style = Style.sidebar
     /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
     /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and in place of
-    /// the Bot entry the three Bots or groups that moved last stand above 会话 (`botRows`).
+    /// the Bot entry the three Bots or groups that moved last stand above 会话 (`botRows`). Mini Apps
+    /// the same way: the three the person made last and a row to all of them (`miniAppRows`).
     var overTabs = false
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
 
@@ -142,11 +145,14 @@ struct DrawerView: View {
                     deskPetRow
                     pluginsRow
                 }
-                miniAppsRow
-                if let pinned = pin.app { pinnedAppRow(pinned) }
-                phoneControlRow
+                if !overTabs {
+                    miniAppsRow
+                    if let pinned = pin.app { pinnedAppRow(pinned) }
+                }
                 connectorsRow
+                phoneControlRow
                 if overTabs {
+                    miniAppRows
                     botRows
                 } else {
                     webRow
@@ -535,6 +541,56 @@ struct DrawerView: View {
                 Text(MiniAppsPage.tabTitle).font(.subheadline).foregroundStyle(Palette.ink)
                 Spacer()
                 Text(miniApps.apps.isEmpty ? String(localized: "小工具和小游戏") : String(localized: "\(miniApps.apps.count) 个 Mini App")).font(.footnote).foregroundStyle(Palette.secondary)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.bottom, 2)
+        .plainRow()
+        .task { miniApps.refresh() }
+    }
+
+    /// Over the tab bar: the three Mini Apps the person made last, as the Bots are (`botRows`), with a
+    /// row to all of them under. Only their own: the examples are not theirs and stay on the Mini Apps
+    /// page. With none of their own, the one Mini Apps row. The pinned one is a tab here, no row of its own.
+    @ViewBuilder
+    private var miniAppRows: some View {
+        let examples = MiniAppExamples.ids
+        let mine = miniApps.apps.filter { !examples.contains($0.id) }
+        if mine.isEmpty {
+            miniAppsRow
+        } else {
+            ForEach(mine.prefix(3)) { recentMiniAppRow($0) }
+            allMiniAppsRow
+        }
+    }
+
+    /// One of the person's Mini Apps: full screen over everything, the drawer gone behind it.
+    private func recentMiniAppRow(_ miniApp: MiniApp) -> some View {
+        Button { Haptics.tap(); openMiniApp(miniApp.id) } label: {
+            HStack(spacing: 12) {
+                MiniAppIcon(miniApp, size: 22)
+                Text(miniApp.name).font(.subheadline).foregroundStyle(Palette.ink).lineLimit(1)
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .plainRow()
+        .contextMenu { MiniAppPinButton(app: miniApp) }
+    }
+
+    /// Under the person's own Mini Apps: the Mini Apps page, examples and all.
+    private var allMiniAppsRow: some View {
+        Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
+                Text("全部 Mini Apps").font(.subheadline).foregroundStyle(Palette.ink)
+                Spacer()
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 46)

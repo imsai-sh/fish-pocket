@@ -13,6 +13,9 @@ struct ExploreTabView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @Binding var path: [Route]
+    /// Set from outside (the drawer's 设置) to have 设置 pushed here, as the gear pushes it: the look
+    /// first, the page after (`open`). Put back to false once taken.
+    @Binding var settingsRequest: Bool
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
     @State private var phoneControl = PhoneControlService()
     @State private var watch = WatchPairing.current
@@ -145,6 +148,13 @@ struct ExploreTabView: View {
         }
         .environment(\.systemLists, settingsLook)
         .onChange(of: path.isEmpty) { _, root in if root { settingsLook = false } }
+        // Also as the tab first shows, asked for before it was made. A moment later: the stack was
+        // just sent back to this page, and the look comes off as it gets there.
+        .onChange(of: settingsRequest, initial: true) { _, asked in
+            guard asked else { return }
+            settingsRequest = false
+            DispatchQueue.main.async { open(.settings) }
+        }
         .inkTint()
     }
 

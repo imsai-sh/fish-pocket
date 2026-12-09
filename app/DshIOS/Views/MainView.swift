@@ -60,6 +60,8 @@ struct MainView: View {
     @State private var splitOpened: String?
     /// The 探索 tab's stack: the plugin store is pushed on it when something asks for it.
     @State private var explorePath: [ExploreTabView.Route] = []
+    /// The drawer's 设置, for the 探索 tab to push (`openSettings`).
+    @State private var exploreSettings = false
     /// The 会话 tab's own split view, where it is wide: the list can make way for the workbench.
     @State private var sessionsColumns = NavigationSplitViewVisibility.all
     /// The Bot tab's, as the 会话 tab's: the Bot list beside the chat.
@@ -696,7 +698,7 @@ struct MainView: View {
     private func openForChecks() {
         switch UserDefaults.standard.string(forKey: "dshOpen") {
         case "drawer": drawerOpen = true
-        case "settings": sheet = .settings
+        case "settings": openSettings()
         case "modelsettings": sheet = .modelSettings
         case "plugins": sheet = .plugins
         case "store": openPlugins()
@@ -1023,7 +1025,7 @@ struct MainView: View {
                 searchRequest += 1
             },
             toggleSidebar: toggleSidebar,
-            openSettings: { sheet = .settings }
+            openSettings: openSettings
         )
     }
 
@@ -1155,6 +1157,18 @@ struct MainView: View {
         } else if layoutWidth == .regular { storeOpen = true } else { sheet = .store }
     }
 
+    /// 设置: on the tab bar the page the 探索 tab's gear pushes, one 设置 in the app; a sheet over the
+    /// iPad's sidebar before iOS 18, which has no 探索 tab.
+    private func openSettings() {
+        guard usesTabs else { sheet = .settings; return }
+        setDrawer(false)
+        sheet = nil
+        tab = .explore
+        guard explorePath != [.settings] else { return }
+        explorePath = []
+        exploreSettings = true
+    }
+
     /// Mini Apps: a page of 探索 with the tab bar, a sheet over the iPad's sidebar before iOS 18.
     private func openMiniApps() {
         setDrawer(false)
@@ -1182,12 +1196,13 @@ struct MainView: View {
             selectionShown: usesTabs || (!storeOpen && !botOpen),
             select: { id in storeOpen = false; botOpen = false; selection = id; if usesTabs { showInTabs(id) }; setDrawer(false) },
             newConversation: { workspace in storeOpen = false; botOpen = false; workspaceId = workspace.id; newConversation(in: workspace); setDrawer(false) },
-            openSettings: { sheet = .settings },
+            openSettings: openSettings,
             openSchedules: { sheet = .schedules },
             openCordis: { sheet = .cordis },
             openSignIn: { sheet = .signIn },
             searchRequest: searchRequest,
             openInWindow: supportsMultipleWindows ? { openWindow(id: DshIOSApp.window, value: SessionWindow(session: $0)) } : nil,
+            openMiniApp: { id in setDrawer(false); MiniAppPresenter.open(id) },
             style: style,
             overTabs: usesTabs,
             onReviseDeskPet: reviseDeskPet
@@ -1221,7 +1236,7 @@ struct MainView: View {
                 tabLabel(Text(ActivityPage.title), activitySymbol, custom: true)
             }
             Tab(value: HomeTab.explore) {
-                ExploreTabView(path: $explorePath, onReviseDeskPet: reviseDeskPet).tabBarEdgeForNotices()
+                ExploreTabView(path: $explorePath, settingsRequest: $exploreSettings, onReviseDeskPet: reviseDeskPet).tabBarEdgeForNotices()
             } label: {
                 tabLabel(Text("探索"), "square.grid.2x2")
             }
@@ -1265,7 +1280,7 @@ struct MainView: View {
                 .tabBarEdgeForNotices()
                 .tabItem { tabLabel(Text(ActivityPage.title), activitySymbol, custom: true) }
                 .tag(HomeTab.todo)
-            ExploreTabView(path: $explorePath, onReviseDeskPet: reviseDeskPet)
+            ExploreTabView(path: $explorePath, settingsRequest: $exploreSettings, onReviseDeskPet: reviseDeskPet)
                 .tabBarEdgeForNotices()
                 .tabItem { tabLabel(Text("探索"), "square.grid.2x2") }
                 .tag(HomeTab.explore)
