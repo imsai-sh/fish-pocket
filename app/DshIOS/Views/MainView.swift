@@ -2380,6 +2380,11 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
     /// How far the finger has moved the drawer from where it rests: rightward while opening,
     /// leftward while closing.
     @State private var drag: CGFloat = 0
+    /// The tick as a swipe has opened or closed the drawer. Made ready as the finger takes the
+    /// drawer, so it does not start up as the drawer arrives.
+    @State private var feedback = UISelectionFeedbackGenerator()
+    /// Counts swipes and springs: a spring's tick is given only if nothing took the drawer since.
+    @State private var swipe = 0
 
     var body: some View {
         GeometryReader { geometry in
@@ -2419,7 +2424,10 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
             }
             .background {
                 DrawerEdgePan(enabled: on && !open) { translation in
-                    if drag == 0 { dismissKeyboard() }
+                    if drag == 0 {
+                        dismissKeyboard()
+                        taken()
+                    }
                     drag = max(0, translation)
                 } ended: { velocity in
                     settle(velocity: velocity, width: width)
@@ -2433,6 +2441,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
                 DrawerClosePan(enabled: on && open) { start in
                     start.x > width || !rowFrames.hasRow(atY: start.y)
                 } changed: { translation in
+                    if drag == 0 { taken() }
                     drag = min(0, translation)
                 } ended: { velocity in
                     settle(velocity: velocity, width: width)
@@ -2442,9 +2451,19 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
         .onChange(of: on) { _, on in if !on { drag = 0 } }
     }
 
+    /// The finger has taken the drawer: a spring still on its way no longer ticks, and the tick
+    /// for this swipe is made ready.
+    private func taken() {
+        swipe &+= 1
+        feedback.prepare()
+    }
+
     /// Let go: open or closed by where the swipe would come to rest, back where it was when it was
     /// cancelled. The spring sets off at the finger's speed, so the drawer does not lurch or stall
     /// as the finger leaves it.
+    ///
+    /// Opened or closed, it ticks as it arrives, not as the finger lets go: then the tick fell on the
+    /// spring's first frame and made any unevenness there feel stronger.
     private func settle(velocity: CGFloat?, width: CGFloat) {
         guard drag != 0 else { return }
         guard let velocity else {
@@ -2458,9 +2477,14 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
         let at = min(width, max(0, (open ? width : 0) + drag))
         let left = (toOpen ? width : 0) - at
         let speed = abs(left) < 1 ? 0 : min(max(0, velocity / left), 2 * .pi / Spring.drawer.duration)
-        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed)) {
+        let changes = toOpen != open
+        swipe &+= 1
+        let mine = swipe
+        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed), completionCriteria: .logicallyComplete) {
             open = toOpen
             drag = 0
+        } completion: {
+            if changes, mine == swipe { feedback.selectionChanged() }
         }
     }
 }
