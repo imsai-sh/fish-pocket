@@ -2462,8 +2462,9 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
     /// cancelled. The spring sets off at the finger's speed, so the drawer does not lurch or stall
     /// as the finger leaves it.
     ///
-    /// Opened or closed, it ticks as it arrives, not as the finger lets go: then the tick fell on the
-    /// spring's first frame and made any unevenness there feel stronger.
+    /// Opened or closed, it ticks on the way, seven tenths of what was left behind it (`tickDelay`):
+    /// as the finger let go, the tick fell on the spring's first frame and made any unevenness there
+    /// feel stronger; at the spring's end it came well after the drawer looked there.
     private func settle(velocity: CGFloat?, width: CGFloat) {
         guard drag != 0 else { return }
         guard let velocity else {
@@ -2477,15 +2478,28 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
         let at = min(width, max(0, (open ? width : 0) + drag))
         let left = (toOpen ? width : 0) - at
         let speed = abs(left) < 1 ? 0 : min(max(0, velocity / left), 2 * .pi / Spring.drawer.duration)
-        let changes = toOpen != open
         swipe &+= 1
-        let mine = swipe
-        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed), completionCriteria: .logicallyComplete) {
+        if toOpen != open {
+            let mine = swipe
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.tickDelay(speed: speed)) {
+                if mine == swipe { feedback.selectionChanged() }
+            }
+        }
+        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed)) {
             open = toOpen
             drag = 0
-        } completion: {
-            if changes, mine == swipe { feedback.selectionChanged() }
         }
+    }
+
+    /// When the spring has taken the drawer seven tenths of the way it had left. The drawer's spring
+    /// has no bounce, so it is critically damped: the share covered by time t is
+    /// 1 − (1 + (ω − v)·t)·e^(−ω·t), with ω = 2π / duration and v its starting speed (as a share of the
+    /// way per second). About 0.14 s from a standstill, 0.07 s at the fastest it starts.
+    private static func tickDelay(speed: Double) -> TimeInterval {
+        let omega = 2 * .pi / Spring.drawer.duration
+        var t = 0.0
+        while t < Spring.drawer.duration, 1 - (1 + (omega - speed) * t) * exp(-omega * t) < 0.7 { t += 0.002 }
+        return t
     }
 }
 
