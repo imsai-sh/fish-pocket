@@ -82,8 +82,8 @@ struct MiniAppsPage: View {
         .conversationDock { MiniAppRequestBar(first: mine.isEmpty) }
         .navigationTitle(Self.tabTitle)
         .toolbarTitleDisplayMode(.inline)
-        .onAppear { store.refresh() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { store.refresh() } }
+        .onAppear { store.refreshInBackground() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshInBackground() } }
         .sheet(item: $addingToHome) { AddToHomeScreenSheet(target: $0) }
         .sheet(item: $details) { details in
             NavigationStack {

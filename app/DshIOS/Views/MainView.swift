@@ -2464,6 +2464,13 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
             }
         }
         .onChange(of: on) { _, on in if !on { drag = 0 } }
+        // The first `prepare` a launch makes sets the system's selection feedback up, loading what it
+        // needs then and there: tens of milliseconds on the main thread, which fell on the first
+        // swipe's first frames (Instruments, on the phone). Made once launch has settled instead.
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            feedback.prepare()
+        }
     }
 
     /// The finger has taken the drawer: a spring still on its way no longer ticks, and the tick

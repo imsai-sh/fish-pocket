@@ -779,7 +779,7 @@ final class AppModel {
         let busy = !running.isEmpty
         if MiniAppPublisher.agentBusy != busy {
             MiniAppPublisher.agentBusy = busy
-            if !busy { MiniAppStore.shared.refresh() }
+            if !busy { MiniAppStore.shared.refreshInBackground() }
         }
         BackgroundKeeper.shared.update(running: runningWork.map(\.title), keepAlive: keepsAppAlive)
     }

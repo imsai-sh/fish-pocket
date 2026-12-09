@@ -122,17 +122,62 @@ final class MiniAppStore {
     private(set) var apps: [MiniApp] = []
     private(set) var loaded = false
 
+    /// Read now, before returning: for those that go on to use what is there.
     func refresh() {
         MiniAppExamples.install()
-        let folders = (try? FileManager.default.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
+        scans += 1
+        apply(Self.scan(), scan: scans, waitForCatalog: true)
+    }
+
+    /// `refresh`, the folders read off the main thread: for a page coming on screen and the agent's
+    /// turn ending. Read on the main thread, each Mini App's files cost every switch to 活动 or 探索
+    /// a frame or more on the phone (6–10 ms with fifteen apps). Until it is done, what was read last
+    /// is what shows.
+    func refreshInBackground() {
+        MiniAppExamples.install()
+        scans += 1
+        let scan = scans
+        Task {
+            let read = await Task.detached(priority: .userInitiated) { Self.scan() }.value
+            apply(read, scan: scan, waitForCatalog: false)
+        }
+    }
+
+    /// The scans started, and the last one applied: one started before another that has been
+    /// applied read the folders as they were earlier, and is dropped.
+    private var scans = 0
+    private var applied = 0
+
+    /// What a scan read: the apps, newest first, and the widget's list of them.
+    private struct Scan: Sendable {
+        let apps: [MiniApp]
+        let catalog: [MiniAppSummary]
+        let images: [String: URL]
+    }
+
+    /// The widget's list is written in the order scans are applied, so an earlier one never
+    /// overwrites a later one.
+    nonisolated private static let catalogWrites = DispatchQueue(label: "MiniAppStore.catalog", qos: .utility)
+
+    nonisolated private static func scan() -> Scan {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
         func made(_ app: MiniApp) -> Date {
             (try? FileManager.default.attributesOfItem(atPath: app.folder.path))?[.creationDate] as? Date ?? .distantPast
         }
-        apps = folders.compactMap(MiniApp.load)
+        let apps = folders.compactMap(MiniApp.load)
             .map { ($0, made($0)) }
             .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.id < $1.0.id }
             .map(\.0)
-        loaded = true
+        let images = Dictionary(uniqueKeysWithValues: apps.compactMap { app in app.iconImage.map { (app.id, $0) } })
+        return Scan(apps: apps, catalog: apps.map(\.catalogEntry), images: images)
+    }
+
+    private func apply(_ read: Scan, scan: Int, waitForCatalog: Bool) {
+        guard scan > applied else { return }
+        applied = scan
+        // Set only when they changed: each setting redraws every page that lists them.
+        if apps != read.apps { apps = read.apps }
+        if !loaded { loaded = true }
         // The pinned app's tab follows a new name or icon.
         MiniAppPin.shared.reload()
         // What the agent wrote while no one looked: published now, not when it is opened. Not while an
@@ -143,12 +188,13 @@ final class MiniAppStore {
                 for app in apps { await MiniAppPublisher.shared.publish(app) }
             }
         }
-        let images = Dictionary(uniqueKeysWithValues: apps.compactMap { app in app.iconImage.map { (app.id, $0) } })
-        if MiniAppCatalog.write(apps.map(\.catalogEntry), images: images) {
+        let write: @Sendable () -> Void = { [catalog = read.catalog, images = read.images] in
+            guard MiniAppCatalog.write(catalog, images: images) else { return }
             WidgetCenter.shared.reloadTimelines(ofKind: MiniAppCatalog.widgetKind)
             // Siri's phrases that name a Mini App.
             DshShortcuts.updateAppShortcutParameters()
         }
+        if waitForCatalog { Self.catalogWrites.sync(execute: write) } else { Self.catalogWrites.async(execute: write) }
     }
 
     func app(_ id: String) -> MiniApp? {
