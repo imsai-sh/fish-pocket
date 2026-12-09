@@ -75,6 +75,8 @@ struct MiniAppScreen: View {
     @State private var showing: Sheet?
     /// What Mini Apps are, agreed to before the first one runs (`MiniAppNotice`).
     @State private var notice = MiniAppNotice.shared
+    /// The drawer over the tab bar, where there is one (`TabDrawerButton`).
+    @Environment(\.tabDrawer) private var drawer
 
     private enum Sheet: String, Identifiable {
         case sessions, permissions
@@ -128,6 +130,10 @@ struct MiniAppScreen: View {
                     // Full screen only: in its own tab the app is pinned already, and the ··· menu takes it off.
                     if close != nil, notice.accepted {
                         ToolbarItem(placement: .topBarLeading) { MiniAppPinToggle(app: app) }
+                    }
+                    // In its own tab the drawer's button instead, as on every tab's first page.
+                    if close == nil, let drawer {
+                        ToolbarItem(placement: .topBarLeading) { DrawerButton { drawer.open() } }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         // Before the notice is agreed to, only the way out.

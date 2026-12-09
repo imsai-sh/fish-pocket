@@ -108,6 +108,7 @@ struct ExploreTabView: View {
                         .accessibilityLabel("设置")
                 }
             }
+            .modifier(TabDrawerButton())
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .modelSettings: ModelSettingsPage()

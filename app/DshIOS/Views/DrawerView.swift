@@ -23,8 +23,8 @@ struct DrawerView: View {
         }
     }
 
-    /// What it is drawn as: the sidebar on an iPad before iOS 18 (a drawer where the window is narrow), on the tab
-    /// bar the 会话 tab's list (search included), or 设置 → 已归档会话 (`archive()`).
+    /// What it is drawn as: the sidebar (the drawer that slides out over the tab bar on an iPhone, and an
+    /// iPad's before iOS 18), the 会话 tab's list (search included), or 设置 → 已归档会话 (`archive()`).
     enum Style { case sidebar, sessions, archived }
 
     /// The pages of the 会话 tab's stack (`MainView`).
@@ -75,6 +75,7 @@ struct DrawerView: View {
     @State private var miniApps = MiniAppStore.shared
     @State private var pin = MiniAppPin.shared
     @State private var nowPlaying = NowPlaying.shared
+    @State private var alarms = AppAlarms()
     @Environment(\.scenePhase) private var scenePhase
     @State private var removingWorkspace: Workspace?
     @State private var showNewWorkspace = false
@@ -444,8 +445,9 @@ struct DrawerView: View {
 
     /// 活动 (the tab bar's tab): what is under way on this phone; it says how much.
     private var todoRow: some View {
-        // Alarms need iOS 26, and this row is an iPad's before iOS 18: none to count.
-        let count = app.runningWork.count + app.liveJobs.count + app.armedSchedules.count + app.chatAppLinks.count + app.openBrowsers.count
+        // Alarms need iOS 26: on older systems there are none to count.
+        let count = app.runningWork.count + app.liveJobs.count + app.armedSchedules.count + app.chatAppLinks.count
+            + app.openBrowsers.count + alarms.alarms.count
         return Button { Haptics.tap(); app.todoRequest = UUID() } label: {
             HStack(spacing: 12) {
                 // Level bars while music Fish Pocket put on plays, as the tab bar's 活动 shows them.
@@ -462,6 +464,7 @@ struct DrawerView: View {
         .buttonStyle(.plain)
         .padding(.bottom, 2)
         .plainRow()
+        .task { await alarms.follow() }
     }
 
     /// 我的应用: the small tools and games the agent made, which open without the engine.
@@ -483,8 +486,8 @@ struct DrawerView: View {
         .task { miniApps.refresh() }
     }
 
-    /// The Mini App pinned to the tab bar (`MiniAppPin`). This sidebar is an iPad's before iOS 18,
-    /// which has no tab bar: the app is a row here, under Mini Apps, and opens full screen.
+    /// The Mini App pinned to the tab bar (`MiniAppPin`): a row here, under Mini Apps. Over the tab bar it brings
+    /// the app's tab forward; on an iPad before iOS 18, which has no tab bar, it opens the app full screen.
     private func pinnedAppRow(_ pinned: MiniApp) -> some View {
         Button { Haptics.tap(); MiniAppPresenter.open(pinned.id) } label: {
             HStack(spacing: 12) {
@@ -652,6 +655,8 @@ struct DrawerView: View {
                 .hitTarget()
             }
         }
+        // Plain: from iOS 26 the system otherwise puts a grey capsule under the label in the sidebar.
+        .buttonStyle(.plain)
         .accessibilityLabel("视图选项")
         .accessibilityValue(groupingTitle)
     }
@@ -703,6 +708,8 @@ struct DrawerView: View {
         } primaryAction: {
             openSettings()
         }
+        // Plain: from iOS 26 the system otherwise rings the glass circle with a grey one of its own.
+        .buttonStyle(.plain)
         .accessibilityLabel(Text(accountTitle))
     }
 

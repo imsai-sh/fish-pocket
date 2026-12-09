@@ -41,6 +41,9 @@ struct MainView: View {
     @State private var widthOnLeaving: CGFloat?
     @State private var searchRequest = 0
     @State private var drawerOpen = false
+    /// Opens the drawer from a tab's first page: one for the window, so the pages it is handed to
+    /// do not change with each redraw of this view.
+    @State private var tabDrawer = TabDrawer()
     @State private var tab = HomeTab.sessions
     @State private var pin = MiniAppPin.shared
     /// 活动's tab shows level bars while music Fish Pocket put on plays (`activitySymbol`).
@@ -75,6 +78,8 @@ struct MainView: View {
     /// The way a drag on the shell set off, fixed by its first move; nil between drags.
     /// A plain reference filled by the drawer's rows.
     @State private var rowFrames = DrawerRowFrames()
+    /// The 会话 tab's list's rows: not the drawer's, which a swipe over the open drawer asks about.
+    @State private var listRowFrames = DrawerRowFrames()
     /// The tab bar's badges, as `HomeBadgeCounter` counts them.
     @State private var badges = HomeBadges()
     /// Moves on whenever the person goes somewhere (another conversation, back to the list, another
@@ -221,19 +226,29 @@ struct MainView: View {
             && !app.fishPocket.phonePrompt
     }
 
-    /// The width's own layout, with the way into the plugin store.
-    private var layout: some View {
+    /// The tab bar (with the drawer over it on an iPhone), or before iOS 18 an iPad's split view
+    /// or drawer. Apart from `layout`, whose chain is as long as the compiler takes in one go.
+    private var widthLayout: some View {
         Group {
             if #available(iOS 18.0, *) {
-                tabLayout
+                drawerShell(on: tabDrawerOn) { tabLayout }
             } else if usesTabs {
-                phoneTabLayout
+                drawerShell(on: tabDrawerOn) { phoneTabLayout }
             } else if layoutWidth == .regular {
                 split
             } else {
                 drawerLayout
             }
         }
+        // The drawer's button on each tab's first page, where the drawer is (`TabDrawerButton`).
+        .environment(\.tabDrawer, tabDrawerOn ? tabDrawer : nil)
+        .onAppear { tabDrawer.open = { setDrawer(true) } }
+        .onChange(of: tabDrawerOn) { _, on in if !on { drawerOpen = false; drag = 0 } }
+    }
+
+    /// The width's own layout, with the way into the plugin store.
+    private var layout: some View {
+        widthLayout
         // Counted outside this body. Counted here, every change to the session list or to what the
         // Bots are doing would redraw this view, and with it the list and the conversation it builds.
         .background { HomeBadgeCounter(badges: $badges) }
@@ -323,6 +338,8 @@ struct MainView: View {
         // tab is not on screen: what finishes there meanwhile is marked unread, and the watch told.
         .onChange(of: tab) { _, tab in
             guard usesTabs else { return }
+            // Somewhere else, from a row of the drawer or the tab bar: the drawer goes.
+            setDrawer(false)
             navigationMark += 1
             botOpen = tab == .bot
             app.currentSession = shownSession
@@ -376,7 +393,7 @@ struct MainView: View {
         .onChange(of: app.todoRequest) { _, token in
             guard token != nil, scenePhase != .background else { return }
             app.todoRequest = nil
-            if usesTabs { sheet = nil; tab = .todo } else { sheet = .todo }
+            if usesTabs { sheet = nil; tab = .todo; setDrawer(false) } else { sheet = .todo }
         }
         // The sidebar's Mini Apps row; with the tab bar the page is a row of 探索.
         .onChange(of: app.miniAppsRequest) { _, token in
@@ -565,6 +582,14 @@ struct MainView: View {
     /// Where there is room for the session list beside the conversation, on the tab bar's 会话 tab,
     /// and for the Bot list beside the chat on its Bot tab.
     private var sessionsSideBySide: Bool { usesTabs && layoutWidth == .regular }
+
+    /// The drawer over the tab bar, on an iPhone: swiped in from the left edge of any tab's first
+    /// page (a pushed page takes that edge for going back), or its button there. Not on iPhone Duo
+    /// or an iPad, folded or narrow as they may be: they keep the tabs as they were, the tab bar
+    /// opening into the system's sidebar.
+    private var tabDrawerOn: Bool {
+        usesTabs && layoutWidth != .regular && UIDevice.current.userInterfaceIdiom == .phone && !ThisDevice.isDuo
+    }
 
     /// The window's width changed on screen (an iPad window resized, iPhone Duo folded or opened).
     private func settle(_ size: UserInterfaceSizeClass?) {
@@ -1007,37 +1032,59 @@ struct MainView: View {
         if room.fit != .besideList { list.wrappedValue.back += 1 }
     }
 
+    /// An iPad's narrow window before iOS 18: the conversation or the Bot pages, the drawer over them.
     private var drawerLayout: some View {
-        GeometryReader { geometry in
+        drawerShell(on: true) {
+            if botOpen {
+                botStack(openDrawer: { setDrawer(true) })
+            } else {
+                NavigationStack { conversation(openDrawer: { setDrawer(true) }) }
+            }
+        }
+    }
+
+    /// `content` with the drawer over it, from the left, where `on`: an iPhone's tab bar, or an iPad's
+    /// narrow window before iOS 18 (`drawerLayout`). Off, the same view without it, so the page
+    /// under it is not made again as the window widens or narrows.
+    private func drawerShell<Content: View>(on: Bool, @ViewBuilder content: () -> Content) -> some View {
+        let page = content()
+        return GeometryReader { geometry in
             let width = min(326, geometry.size.width - 64)
             // Closed, the drawer has to clear the leading safe area too: in landscape that strip
             // (the camera's side) is on screen, and the drawer's edge would show in it.
             let travel = width + geometry.safeAreaInsets.leading
-            let progress = min(1, max(0, (drawerOpen ? 1 : 0) + drag / width))
+            let progress = on ? min(1, max(0, (drawerOpen ? 1 : 0) + drag / width)) : 0
             ZStack(alignment: .leading) {
-                Group {
-                    if botOpen {
-                        botStack(openDrawer: { setDrawer(true) })
-                    } else {
-                        NavigationStack { conversation(openDrawer: { setDrawer(true) }) }
-                    }
+                // Pushed aside by the drawer, tab bar and all, rather than covered: the page moves
+                // with it, its edge at the drawer's.
+                page
+                    .offset(x: progress * width)
+                    .accessibilityHidden(on && drawerOpen)
+                if on {
+                    Palette.scrim
+                        .opacity(progress)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(progress > 0)
+                        .onTapGesture { setDrawer(false) }
+                        .accessibilityLabel("关闭侧边栏")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHidden(!drawerOpen)
+                    // The hairline keeps the drawer's edge apart from the dimmed page beside it: in
+                    // dark mode both are near black.
+                    drawer
+                        .frame(width: width)
+                        .overlay(alignment: .trailing) {
+                            Rectangle()
+                                .fill(Color(uiColor: .separator))
+                                .frame(width: 0.5)
+                                .ignoresSafeArea()
+                        }
+                        .offset(x: (progress - 1) * travel)
+                        .accessibilityHidden(!drawerOpen)
                 }
-                .accessibilityHidden(drawerOpen)
-                Palette.scrim
-                    .opacity(progress)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(progress > 0)
-                    .onTapGesture { setDrawer(false) }
-                    .accessibilityLabel("关闭侧边栏")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHidden(!drawerOpen)
-                drawer
-                    .frame(width: width)
-                    .offset(x: (progress - 1) * travel)
-                    .accessibilityHidden(!drawerOpen)
             }
             .background {
-                DrawerEdgePan(enabled: !drawerOpen) { translation in
+                DrawerEdgePan(enabled: on && !drawerOpen) { translation in
                     if drag == 0 { dismissKeyboard() }
                     drag = max(0, translation)
                 } ended: { predicted in
@@ -1049,7 +1096,7 @@ struct MainView: View {
             // or speed. A recogniser that only begins sideways, not a drag gesture on this view: that
             // one ran through every scroll of the session list, and redrew this view as each began and ended.
             .background {
-                DrawerClosePan(enabled: drawerOpen) { start in
+                DrawerClosePan(enabled: on && drawerOpen) { start in
                     start.x > width || !rowFrames.hasRow(atY: start.y)
                 } changed: { translation in
                     drag = min(0, translation)
@@ -1116,6 +1163,7 @@ struct MainView: View {
 
     /// Mini Apps: a page of 探索 with the tab bar, a sheet over the iPad's sidebar before iOS 18.
     private func openMiniApps() {
+        setDrawer(false)
         if usesTabs {
             sheet = nil
             tab = .explore
@@ -1134,7 +1182,7 @@ struct MainView: View {
         DrawerView(
             selection: selection,
             workspace: workspace,
-            rowFrames: rowFrames,
+            rowFrames: style == .sidebar ? rowFrames : listRowFrames,
             pluginsSelected: storeOpen,
             // On the tab bar the Bot pages are a tab of their own: the 会话 tab still shows it.
             selectionShown: usesTabs || (!storeOpen && !botOpen),
@@ -1172,7 +1220,7 @@ struct MainView: View {
             .badge(badges.botPending)
             // 活动: what keeps the app running off screen, and why (BackgroundWork.swift).
             Tab(value: HomeTab.todo) {
-                NavigationStack { ActivityPage(asTab: true, open: openWork) }.tabBarEdgeForNotices()
+                NavigationStack { ActivityPage(asTab: true, open: openWork).modifier(TabDrawerButton()) }.tabBarEdgeForNotices()
             } label: {
                 tabLabel(Text(ActivityPage.title), activitySymbol, custom: true)
             }
@@ -1217,7 +1265,7 @@ struct MainView: View {
                 .tabItem { tabLabel(Text(verbatim: "Bot"), "fp.bot", custom: true) }
                 .tag(HomeTab.bot)
                 .badge(badges.botPending)
-            NavigationStack { ActivityPage(asTab: true, open: openWork) }
+            NavigationStack { ActivityPage(asTab: true, open: openWork).modifier(TabDrawerButton()) }
                 .tabBarEdgeForNotices()
                 .tabItem { tabLabel(Text(ActivityPage.title), activitySymbol, custom: true) }
                 .tag(HomeTab.todo)
@@ -1245,6 +1293,7 @@ struct MainView: View {
     private var sessionsStack: some View {
         NavigationStack(path: $sessionsPath) {
             drawer(.sessions)
+                .modifier(TabDrawerButton())
                 .navigationDestination(for: DrawerView.Route.self) { route in
                     switch route {
                     case .conversation:
@@ -1393,6 +1442,7 @@ struct MainView: View {
 
     private func botList(openDrawer: (() -> Void)?, path: Binding<[BotRoute]>) -> some View {
         BotHomeView(openDrawer: openDrawer, open: { path.wrappedValue = [$0] })
+            .modifier(TabDrawerButton())
             .navigationDestination(for: BotRoute.self) { route in
                 botPage(route)
                     // On screen: from now on its path emptied is the person going back (`narrowed`).
@@ -2224,6 +2274,31 @@ private struct PastTheFold: ViewModifier {
     }
 }
 
+/// Opens the drawer over the tab bar (`MainView.drawerShell`). One for the window, made once: its
+/// pages are handed this rather than a closure, which would be new at each redraw of the shell
+/// and redraw them all with it.
+final class TabDrawer {
+    var open: () -> Void = {}
+}
+
+extension EnvironmentValues {
+    /// The drawer, where the window has one over its tab bar; nil elsewhere.
+    @Entry var tabDrawer: TabDrawer?
+}
+
+/// The drawer's button at the leading end of a tab's first page, where there is a drawer.
+struct TabDrawerButton: ViewModifier {
+    @Environment(\.tabDrawer) private var drawer
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let drawer {
+                ToolbarItem(placement: .topBarLeading) { DrawerButton { drawer.open() } }
+            }
+        }
+    }
+}
+
 /// A navigation stack with a close button, for a list presented on its own.
 struct SheetStack<Content: View>: View {
     @ViewBuilder let content: Content
@@ -2328,7 +2403,39 @@ private struct DrawerEdgePan: UIViewRepresentable {
             window?.rootViewController?.view.addGestureRecognizer(recognizer)
         }
 
-        override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { enabled }
+        /// Not over a pushed page: there the edge is the way back, and the drawer is one more back away.
+        override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            enabled && !Self.pagePushed(in: window)
+        }
+
+        /// A sideways list (Mini Apps on 活动, the browsers' cards) waits to see whether a touch at the
+        /// edge is this swipe: it starts there only if this one does not.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other.view is UIScrollView && other is UIPanGestureRecognizer
+        }
+
+        /// Whether the stack in front, the tab bar's tab's where there is one, has a page over its first.
+        private static func pagePushed(in window: UIWindow?) -> Bool {
+            guard let root = window?.rootViewController else { return false }
+            let front = tabBarController(in: root)?.selectedViewController ?? root
+            return stacks(in: front).contains { $0.viewControllers.count > 1 }
+        }
+
+        private static func tabBarController(in controller: UIViewController) -> UITabBarController? {
+            if let tabs = controller as? UITabBarController { return tabs }
+            for child in controller.children {
+                if let tabs = tabBarController(in: child) { return tabs }
+            }
+            return nil
+        }
+
+        /// The navigation controllers on screen under `controller`.
+        private static func stacks(in controller: UIViewController) -> [UINavigationController] {
+            var found: [UINavigationController] = []
+            if let stack = controller as? UINavigationController, stack.viewIfLoaded?.window != nil { found.append(stack) }
+            for child in controller.children { found += stacks(in: child) }
+            return found
+        }
 
         @objc private func panned(_ recognizer: UIScreenEdgePanGestureRecognizer) {
             let translation = recognizer.translation(in: recognizer.view).x
