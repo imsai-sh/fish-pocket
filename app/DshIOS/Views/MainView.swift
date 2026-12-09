@@ -74,8 +74,6 @@ struct MainView: View {
     /// `rooms` as the app left the screen, kept while it is drawn at other widths out of sight:
     /// followed, the list went and came back there, and the workbench turned into a sheet.
     @State private var roomsOnLeaving: SplitRooms?
-    @State private var drag: CGFloat = 0
-    /// The way a drag on the shell set off, fixed by its first move; nil between drags.
     /// A plain reference filled by the drawer's rows.
     @State private var rowFrames = DrawerRowFrames()
     /// The 会话 tab's list's rows: not the drawer's, which a swipe over the open drawer asks about.
@@ -266,7 +264,7 @@ struct MainView: View {
         // The drawer's button on each tab's first page, where the drawer is (`TabDrawerButton`).
         .environment(\.tabDrawer, tabDrawerOn ? tabDrawer : nil)
         .onAppear { tabDrawer.open = { setDrawer(true) } }
-        .onChange(of: tabDrawerOn) { _, on in if !on { drawerOpen = false; drag = 0 } }
+        .onChange(of: tabDrawerOn) { _, on in if !on { drawerOpen = false } }
     }
 
     /// The width's own layout, with the way into the plugin store.
@@ -1114,78 +1112,7 @@ struct MainView: View {
     /// narrow window before iOS 18 (`drawerLayout`). Off, the same view without it, so the page
     /// under it is not made again as the window widens or narrows.
     private func drawerShell<Content: View>(on: Bool, @ViewBuilder content: () -> Content) -> some View {
-        let page = content()
-        return GeometryReader { geometry in
-            let width = min(326, geometry.size.width - 64)
-            // Closed, the drawer has to clear the leading safe area too: in landscape that strip
-            // (the camera's side) is on screen, and the drawer's edge would show in it.
-            let travel = width + geometry.safeAreaInsets.leading
-            let progress = on ? min(1, max(0, (drawerOpen ? 1 : 0) + drag / width)) : 0
-            ZStack(alignment: .leading) {
-                // Pushed aside by the drawer, tab bar and all, rather than covered: the page moves
-                // with it, its edge at the drawer's.
-                page
-                    .offset(x: progress * width)
-                    .accessibilityHidden(on && drawerOpen)
-                if on {
-                    Palette.scrim
-                        .opacity(progress)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(progress > 0)
-                        .onTapGesture { setDrawer(false) }
-                        .accessibilityLabel("关闭侧边栏")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHidden(!drawerOpen)
-                    // The hairline keeps the drawer's edge apart from the dimmed page beside it: in
-                    // dark mode both are near black.
-                    drawer
-                        .frame(width: width)
-                        .overlay(alignment: .trailing) {
-                            Rectangle()
-                                .fill(Color(uiColor: .separator))
-                                .frame(width: 0.5)
-                                .ignoresSafeArea()
-                        }
-                        .offset(x: (progress - 1) * travel)
-                        .accessibilityHidden(!drawerOpen)
-                }
-            }
-            .background {
-                DrawerEdgePan(enabled: on && !drawerOpen) { translation in
-                    if drag == 0 { dismissKeyboard() }
-                    drag = max(0, translation)
-                } ended: { predicted in
-                    settleDrawer(predicted: predicted, width: width)
-                }
-            }
-            // A leftward swipe closes, from the dimmed side or anywhere in the drawer but a session
-            // row (there it reveals the row's actions). It follows the finger and settles by distance
-            // or speed. A recogniser that only begins sideways, not a drag gesture on this view: that
-            // one ran through every scroll of the session list, and redrew this view as each began and ended.
-            .background {
-                DrawerClosePan(enabled: on && drawerOpen) { start in
-                    start.x > width || !rowFrames.hasRow(atY: start.y)
-                } changed: { translation in
-                    drag = min(0, translation)
-                } ended: { predicted in
-                    if predicted == 0, drag != 0 {
-                        withAnimation(.snappy(duration: 0.25)) { drag = 0 }
-                    } else {
-                        settleDrawer(predicted: predicted, width: width)
-                    }
-                }
-            }
-        }
-    }
-
-    private func settleDrawer(predicted: CGFloat, width: CGFloat) {
-        guard drag != 0 else { return }
-        let open = drawerOpen ? predicted > -width / 2 : predicted > width / 2
-        if open != drawerOpen { Haptics.select() }
-        withAnimation(.snappy(duration: 0.25)) {
-            drawerOpen = open
-            drag = 0
-        }
+        DrawerSlide(on: on, open: $drawerOpen, rowFrames: rowFrames, page: content(), drawer: drawer)
     }
 
     /// Show `id` from wherever it was asked for: over a sheet it closes first.
@@ -1240,7 +1167,7 @@ struct MainView: View {
 
     private func setDrawer(_ open: Bool) {
         if open { dismissKeyboard() }
-        withAnimation(.snappy(duration: 0.25)) { drawerOpen = open }
+        withAnimation(.spring(.drawer)) { drawerOpen = open }
     }
 
     private var drawer: some View { drawer(.sidebar) }
@@ -2387,8 +2314,8 @@ private struct DrawerClosePan: UIViewRepresentable {
     /// Whether a swipe that started here (in the window) may close the drawer.
     let accepts: (CGPoint) -> Bool
     let changed: (CGFloat) -> Void
-    /// Where the swipe would come to rest; 0 when it was cancelled.
-    let ended: (CGFloat) -> Void
+    /// The finger's speed, in points a second, as it let go; nil when the swipe was cancelled.
+    let ended: (CGFloat?) -> Void
 
     func makeUIView(context: Context) -> Catcher { Catcher() }
 
@@ -2403,7 +2330,7 @@ private struct DrawerClosePan: UIViewRepresentable {
         var enabled = false
         var accepts: (CGPoint) -> Bool = { _ in true }
         var changed: (CGFloat) -> Void = { _ in }
-        var ended: (CGFloat) -> Void = { _ in }
+        var ended: (CGFloat?) -> Void = { _ in }
         private lazy var recognizer: UIPanGestureRecognizer = {
             let recognizer = UIPanGestureRecognizer(target: self, action: #selector(panned))
             recognizer.maximumNumberOfTouches = 1
@@ -2433,11 +2360,115 @@ private struct DrawerClosePan: UIViewRepresentable {
             let translation = recognizer.translation(in: recognizer.view).x
             switch recognizer.state {
             case .began, .changed: changed(translation)
-            case .ended: ended(translation + recognizer.velocity(in: recognizer.view).x * 0.2)
-            default: ended(0)
+            case .ended: ended(recognizer.velocity(in: recognizer.view).x)
+            default: ended(nil)
             }
         }
     }
+}
+
+/// The page with the drawer beside it, pushed aside as the drawer comes out (`MainView.drawerShell`).
+/// A swipe moves only what is here: the page and the drawer are made by `MainView` and stay as they
+/// are while the finger moves, so each step of it moves two views and dims one. Made over again on
+/// every step, as when this was part of `MainView`, the drawer's list of sessions made the swipe stutter.
+private struct DrawerSlide<Page: View, Drawer: View>: View {
+    let on: Bool
+    @Binding var open: Bool
+    let rowFrames: DrawerRowFrames
+    let page: Page
+    let drawer: Drawer
+    /// How far the finger has moved the drawer from where it rests: rightward while opening,
+    /// leftward while closing.
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = min(326, geometry.size.width - 64)
+            // Closed, the drawer has to clear the leading safe area too: in landscape that strip
+            // (the camera's side) is on screen, and the drawer's edge would show in it.
+            let travel = width + geometry.safeAreaInsets.leading
+            let progress = on ? min(1, max(0, (open ? 1 : 0) + drag / width)) : 0
+            ZStack(alignment: .leading) {
+                // Pushed aside by the drawer, tab bar and all, rather than covered: the page moves
+                // with it, its edge at the drawer's.
+                page
+                    .offset(x: progress * width)
+                    .accessibilityHidden(on && open)
+                if on {
+                    Palette.scrim
+                        .opacity(progress)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(progress > 0)
+                        .onTapGesture { withAnimation(.spring(.drawer)) { open = false } }
+                        .accessibilityLabel("关闭侧边栏")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHidden(!open)
+                    // The hairline keeps the drawer's edge apart from the dimmed page beside it: in
+                    // dark mode both are near black.
+                    drawer
+                        .frame(width: width)
+                        .overlay(alignment: .trailing) {
+                            Rectangle()
+                                .fill(Color(uiColor: .separator))
+                                .frame(width: 0.5)
+                                .ignoresSafeArea()
+                        }
+                        .offset(x: (progress - 1) * travel)
+                        .accessibilityHidden(!open)
+                }
+            }
+            .background {
+                DrawerEdgePan(enabled: on && !open) { translation in
+                    if drag == 0 { dismissKeyboard() }
+                    drag = max(0, translation)
+                } ended: { velocity in
+                    settle(velocity: velocity, width: width)
+                }
+            }
+            // A leftward swipe closes, from the dimmed side or anywhere in the drawer but a session
+            // row (there it reveals the row's actions). It follows the finger and settles by distance
+            // or speed. A recogniser that only begins sideways, not a drag gesture on this view: that
+            // one ran through every scroll of the session list, and redrew this view as each began and ended.
+            .background {
+                DrawerClosePan(enabled: on && open) { start in
+                    start.x > width || !rowFrames.hasRow(atY: start.y)
+                } changed: { translation in
+                    drag = min(0, translation)
+                } ended: { velocity in
+                    settle(velocity: velocity, width: width)
+                }
+            }
+        }
+        .onChange(of: on) { _, on in if !on { drag = 0 } }
+    }
+
+    /// Let go: open or closed by where the swipe would come to rest, back where it was when it was
+    /// cancelled. The spring sets off at the finger's speed, so the drawer does not lurch or stall
+    /// as the finger leaves it.
+    private func settle(velocity: CGFloat?, width: CGFloat) {
+        guard drag != 0 else { return }
+        guard let velocity else {
+            withAnimation(.spring(.drawer)) { drag = 0 }
+            return
+        }
+        let toOpen = open ? drag + velocity * 0.2 > -width / 2 : drag + velocity * 0.2 > width / 2
+        if toOpen != open { Haptics.select() }
+        // The spring takes its speed as a share of the way left. No more than it can take without
+        // going past the end (a critically damped spring overshoots beyond 2π over its duration):
+        // the drawer would come away from the screen's edge. Not backwards either.
+        let at = min(width, max(0, (open ? width : 0) + drag))
+        let left = (toOpen ? width : 0) - at
+        let speed = abs(left) < 1 ? 0 : min(max(0, velocity / left), 2 * .pi / Spring.drawer.duration)
+        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed)) {
+            open = toOpen
+            drag = 0
+        }
+    }
+}
+
+private extension Spring {
+    /// The drawer's: no bounce, about as quick as the system's sheets settle.
+    static let drawer = Spring(duration: 0.35, bounce: 0)
 }
 
 /// A swipe from the screen's left edge, reported as it follows the finger. On the root view:
@@ -2445,8 +2476,8 @@ private struct DrawerClosePan: UIViewRepresentable {
 private struct DrawerEdgePan: UIViewRepresentable {
     let enabled: Bool
     let changed: (CGFloat) -> Void
-    /// Where the swipe would come to rest; 0 when it was cancelled.
-    let ended: (CGFloat) -> Void
+    /// The finger's speed, in points a second, as it let go; nil when the swipe was cancelled.
+    let ended: (CGFloat?) -> Void
 
     func makeUIView(context: Context) -> Catcher { Catcher() }
 
@@ -2459,7 +2490,7 @@ private struct DrawerEdgePan: UIViewRepresentable {
     final class Catcher: UIView, UIGestureRecognizerDelegate {
         var enabled = true
         var changed: (CGFloat) -> Void = { _ in }
-        var ended: (CGFloat) -> Void = { _ in }
+        var ended: (CGFloat?) -> Void = { _ in }
         private lazy var recognizer: UIScreenEdgePanGestureRecognizer = {
             let recognizer = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(panned))
             recognizer.edges = .left
@@ -2510,8 +2541,8 @@ private struct DrawerEdgePan: UIViewRepresentable {
             let translation = recognizer.translation(in: recognizer.view).x
             switch recognizer.state {
             case .began, .changed: changed(translation)
-            case .ended: ended(translation + recognizer.velocity(in: recognizer.view).x * 0.2)
-            default: ended(0)
+            case .ended: ended(recognizer.velocity(in: recognizer.view).x)
+            default: ended(nil)
             }
         }
     }

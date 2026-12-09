@@ -57,7 +57,8 @@ struct DrawerView: View {
     var openInWindow: ((String) -> Void)?
     var style = Style.sidebar
     /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
-    /// at hand (活动, 模型设置, 网页版, 快捷指令, 远程控制) is left out.
+    /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and Bot is a row
+    /// like the others above 会话, with the three Bots or groups that moved last (`botRows`).
     var overTabs = false
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
 
@@ -131,21 +132,23 @@ struct DrawerView: View {
     private var sidebar: some View {
         NavigationStack {
             List {
-                BotDrawerEntry()
-                    .padding(.top, 4)
-                    .plainRow()
-                // As on the tab bar: 活动 after Bot, then what 探索 holds.
                 if !overTabs {
+                    BotDrawerEntry()
+                        .padding(.top, 4)
+                        .plainRow()
+                    // As on the tab bar: 活动 after Bot, then what 探索 holds.
                     todoRow
                     modelSettingsRow
+                    deskPetRow
+                    pluginsRow
                 }
-                deskPetRow
-                pluginsRow
                 miniAppsRow
                 if let pinned = pin.app { pinnedAppRow(pinned) }
                 phoneControlRow
                 connectorsRow
-                if !overTabs {
+                if overTabs {
+                    botRows
+                } else {
                     webRow
                     shortcutsRow
                     remoteControlRow
@@ -387,6 +390,61 @@ struct DrawerView: View {
 
     private func startLocalConversation() {
         if let target = workspace ?? app.workspaces.first { newConversation(target) }
+    }
+
+    /// Over the tab bar: Bot as a row the size of the others, and under it the three Bots or groups
+    /// whose chats moved last. The rest are on the Bot tab.
+    @ViewBuilder
+    private var botRows: some View {
+        BotDrawerEntry(compact: true).plainRow()
+        ForEach(recentBots) { recentBotRow($0) }
+    }
+
+    /// The three Bots or groups that moved last, hidden ones left out; any that never moved come
+    /// after those that did, in the team's order.
+    private var recentBots: [BotListEntry] {
+        let team = app.botTeam
+        guard team.status == .ready else { return [] }
+        let entries = team.bots.filter { !$0.hidden }.map(BotListEntry.bot) + team.rooms.filter { !$0.hidden }.map(BotListEntry.room)
+        let dated = entries.enumerated().map { (at: team.activeAt($0.element) ?? .distantPast, order: -$0.offset, entry: $0.element) }
+        return dated.sorted { ($0.at, $0.order) > ($1.at, $1.order) }.prefix(3).map(\.entry)
+    }
+
+    /// A Bot's chat or a group, opened on the Bot tab: its face where the rows above have their
+    /// icon, and on the right what it waits for, that it has news, or when it last moved.
+    private func recentBotRow(_ entry: BotListEntry) -> some View {
+        let team = app.botTeam
+        let route: BotRoute, name: String, waiting: Bool
+        switch entry {
+        case .bot(let bot): (route, name, waiting) = (.bot(bot.id), bot.name, team.pendingCount(of: bot) > 0)
+        case .room(let room): (route, name, waiting) = (.room(room.id), team.name(of: room), team.roomPaused(room))
+        }
+        return Button { Haptics.tap(); team.openRequest = BotOpenRequest(route: route) } label: {
+            HStack(spacing: 12) {
+                Group {
+                    switch entry {
+                    case .bot(let bot): BotAvatar(bot: bot, size: 24)
+                    case .room(let room): RoomAvatar(room: room, size: 24)
+                    }
+                }
+                .frame(width: 22)
+                Text(name).font(.subheadline).foregroundStyle(Palette.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                if waiting {
+                    Text("等你处理").font(.caption.weight(.medium)).foregroundStyle(Palette.waiting)
+                } else {
+                    if app.completionUnread.contains(entry.sessionId) {
+                        Circle().fill(Palette.ink).frame(width: 7, height: 7).accessibilityLabel("有新消息")
+                    }
+                    if let at = team.activeAt(entry) { Text(Self.relative(at)).font(.caption).foregroundStyle(Palette.faint) }
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .plainRow()
     }
 
     /// 模型设置: the accounts, the API key, the models, voice, 生图 and the access mode, out of 设置 as on the 探索 tab.
