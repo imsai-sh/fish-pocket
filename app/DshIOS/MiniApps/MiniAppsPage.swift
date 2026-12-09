@@ -21,7 +21,6 @@ struct MiniAppsPage: View {
     /// The page's width (the grid's columns and spacing follow from it) and the height it shows
     /// between its bars (the note goes to the foot of that).
     @State private var page: CGSize = .zero
-    @Environment(\.scenePhase) private var scenePhase
     /// An iPad or an open Duo: bigger icons, as on its home screen.
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -82,8 +81,7 @@ struct MiniAppsPage: View {
         .conversationDock { MiniAppRequestBar(first: mine.isEmpty) }
         .navigationTitle(Self.tabTitle)
         .toolbarTitleDisplayMode(.inline)
-        .onAppear { store.refreshInBackground() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshInBackground() } }
+        .onAppear { store.loadIfNeeded() }
         .sheet(item: $addingToHome) { AddToHomeScreenSheet(target: $0) }
         .sheet(item: $details) { details in
             NavigationStack {

@@ -172,7 +172,6 @@ struct DrawerView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     Task { await phoneControl.refresh() }
-                    miniApps.refreshInBackground()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -549,7 +548,7 @@ struct DrawerView: View {
         .buttonStyle(.plain)
         .padding(.bottom, 2)
         .plainRow()
-        .task { miniApps.refreshInBackground() }
+        .task { miniApps.loadIfNeeded() }
     }
 
     /// Over the tab bar: the three Mini Apps the person made last, as the Bots are (`botRows`), with a
@@ -599,7 +598,7 @@ struct DrawerView: View {
         .buttonStyle(.plain)
         .padding(.bottom, 2)
         .plainRow()
-        .task { miniApps.refreshInBackground() }
+        .task { miniApps.loadIfNeeded() }
     }
 
     /// The Mini App pinned to the tab bar (`MiniAppPin`): a row here, under Mini Apps. Over the tab bar it brings

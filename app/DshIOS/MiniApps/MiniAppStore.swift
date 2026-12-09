@@ -129,10 +129,19 @@ final class MiniAppStore {
         apply(Self.scan(), scan: scans, waitForCatalog: true)
     }
 
-    /// `refresh`, the folders read off the main thread: for a page coming on screen and the agent's
-    /// turn ending. Read on the main thread, each Mini App's files cost every switch to 活动 or 探索
-    /// a frame or more on the phone (6–10 ms with fifteen apps). Until it is done, what was read last
-    /// is what shows.
+    /// The list read once, the first time anything asks for it (the app starting, a page that lists
+    /// the apps). After that it is read again only when the apps may have changed: an agent's turn
+    /// ending (`refreshInBackground`) and the app's own changes (`refresh`). A page coming on screen
+    /// reads nothing: reading means opening every app's `app.json` and walking every file of every
+    /// app to see whether it needs publishing, which on every switch to 活动 or 探索 cost the tab
+    /// bar's animation a frame or more on the phone.
+    func loadIfNeeded() {
+        guard scans == 0 else { return }
+        refreshInBackground()
+    }
+
+    /// `refresh`, the folders read off the main thread: for an agent's turn ending. Until it is
+    /// done, what was read last is what shows.
     func refreshInBackground() {
         MiniAppExamples.install()
         scans += 1

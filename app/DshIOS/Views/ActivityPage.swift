@@ -614,7 +614,7 @@ private struct ActivityMiniApps: View {
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .scrollClipDisabled()
         .listRowInsets(EdgeInsets())
-        .onAppear { store.refreshInBackground() }
+        .onAppear { store.loadIfNeeded() }
     }
 
     private func tile(@ViewBuilder _ icon: () -> some View, @ViewBuilder name: () -> Text) -> some View {

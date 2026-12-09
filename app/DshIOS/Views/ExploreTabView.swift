@@ -137,7 +137,7 @@ struct ExploreTabView: View {
             .task { await app.fishPocket.loadAppOptions() }
             // The connector list, read ahead so 连接器 opens on the current one.
             .task { await ConnectorCatalog.shared.refresh() }
-            .onAppear { watch = WatchPairing.current; miniApps.refreshInBackground() }
+            .onAppear { watch = WatchPairing.current; miniApps.loadIfNeeded() }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 watch = WatchPairing.current
