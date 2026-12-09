@@ -56,6 +56,9 @@ struct DrawerView: View {
     /// Open a session in a window of its own, where the system has windows.
     var openInWindow: ((String) -> Void)?
     var style = Style.sidebar
+    /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
+    /// at hand (活动, 模型设置, 网页版, 快捷指令, 远程控制) is left out.
+    var overTabs = false
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
 
     @AppStorage("dsh.drawer.groupBy") private var groupBy = GroupBy.workspace
@@ -75,7 +78,6 @@ struct DrawerView: View {
     @State private var miniApps = MiniAppStore.shared
     @State private var pin = MiniAppPin.shared
     @State private var nowPlaying = NowPlaying.shared
-    @State private var alarms = AppAlarms()
     @Environment(\.scenePhase) private var scenePhase
     @State private var removingWorkspace: Workspace?
     @State private var showNewWorkspace = false
@@ -133,17 +135,21 @@ struct DrawerView: View {
                     .padding(.top, 4)
                     .plainRow()
                 // As on the tab bar: 活动 after Bot, then what 探索 holds.
-                todoRow
-                modelSettingsRow
+                if !overTabs {
+                    todoRow
+                    modelSettingsRow
+                }
                 deskPetRow
                 pluginsRow
                 miniAppsRow
                 if let pinned = pin.app { pinnedAppRow(pinned) }
                 phoneControlRow
                 connectorsRow
-                webRow
-                shortcutsRow
-                remoteControlRow
+                if !overTabs {
+                    webRow
+                    shortcutsRow
+                    remoteControlRow
+                }
                 sessionsHeader
                 if app.remote.expired { remoteExpiredRow }
                 if grouping == .time { timeList } else { groupList }
@@ -445,9 +451,8 @@ struct DrawerView: View {
 
     /// 活动 (the tab bar's tab): what is under way on this phone; it says how much.
     private var todoRow: some View {
-        // Alarms need iOS 26: on older systems there are none to count.
-        let count = app.runningWork.count + app.liveJobs.count + app.armedSchedules.count + app.chatAppLinks.count
-            + app.openBrowsers.count + alarms.alarms.count
+        // Alarms need iOS 26, and this row is an iPad's before iOS 18: none to count.
+        let count = app.runningWork.count + app.liveJobs.count + app.armedSchedules.count + app.chatAppLinks.count + app.openBrowsers.count
         return Button { Haptics.tap(); app.todoRequest = UUID() } label: {
             HStack(spacing: 12) {
                 // Level bars while music Fish Pocket put on plays, as the tab bar's 活动 shows them.
@@ -464,7 +469,6 @@ struct DrawerView: View {
         .buttonStyle(.plain)
         .padding(.bottom, 2)
         .plainRow()
-        .task { await alarms.follow() }
     }
 
     /// 我的应用: the small tools and games the agent made, which open without the engine.

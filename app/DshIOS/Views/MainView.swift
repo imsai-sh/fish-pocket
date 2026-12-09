@@ -1262,6 +1262,7 @@ struct MainView: View {
             searchRequest: searchRequest,
             openInWindow: supportsMultipleWindows ? { openWindow(id: DshIOSApp.window, value: SessionWindow(session: $0)) } : nil,
             style: style,
+            overTabs: usesTabs,
             onReviseDeskPet: reviseDeskPet
         )
     }
