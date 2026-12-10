@@ -18,7 +18,7 @@ import {
   SubprocessExecutableNotFoundError,
   scrubbedParentEnv,
 } from '@deepseek-ai/dsh-subprocess';
-import { CONFINE } from '../sandbox-ios/index.mjs';
+import { commandPolicy, runtimeDenied } from '../../runtime/confinement.mjs';
 import { BIN, COMMANDS, planArgv, stringEnv } from '../../runtime/shell.mjs';
 import { execShell } from '../../runtime/shell-pool.mjs';
 import { planDirect } from '../../runtime/direct.mjs';
@@ -108,25 +108,12 @@ export class IosSubprocessRuntime extends SubprocessRuntime {
     return { platform: 'posix', defaultShell: `${BIN}/bash` };
   }
 
-  /** Turn an argv into one just-bash invocation. */
-  plan(argv) {
-    if (argv[0] === CONFINE) {
-      const end = argv.indexOf('--');
-      const writable = [];
-      for (let i = 1; i < end; i += 2) if (argv[i] === '--write') writable.push(argv[i + 1]);
-      return { ...this.plan(argv.slice(end + 1)), writable };
-    }
-    return planArgv(argv, (file) => fs.readFileSync(file, 'utf8'));
-  }
-
   spawn(spec) {
     if (spec.signal?.aborted) throw spec.signal.reason ?? new Error('aborted');
     if (!Array.isArray(spec.argv) || spec.argv.length === 0) throw new TypeError('argv must be a non-empty array');
-    const plan = this.plan(spec.argv);
+    const { argv, writable } = commandPolicy(spec.argv);
+    const plan = planArgv(argv, (file) => fs.readFileSync(file, 'utf8'));
     const env = stringEnv({ ...scrubbedParentEnv(), ...spec.env });
-    // Confinement fences the interpreter's filesystem; a Node worker runs
-    // outside it either way (sandbox-ios reports enforcement as partial).
-    const argv = spec.argv[0] === CONFINE ? spec.argv.slice(spec.argv.indexOf('--') + 1) : spec.argv;
     const direct = planDirect(argv, { cwd: spec.cwd, env });
     // The linked programs (Python, ffmpeg), likewise, run outside the interpreter's filesystem fence.
     const native = direct ? undefined : planNative(argv, { cwd: spec.cwd, env });
@@ -137,12 +124,23 @@ export class IosSubprocessRuntime extends SubprocessRuntime {
     const onAbort = () => abort.abort();
     spec.signal?.addEventListener('abort', onAbort, { once: true });
 
-    const started = direct ? this.runDirect(direct, spec, stdin, out, err, abort.signal) : undefined;
-    const served = started ? started.done : native ? this.runNative(native, spec, stdin, out, err, abort.signal) : undefined;
+    let started, served;
+    if (writable !== undefined && (direct || native)) {
+      const denied = runtimeDenied(direct ? 'node' : native.program);
+      err.write(Buffer.from(denied.stderr));
+      out.end();
+      err.end();
+      served = Promise.resolve({ exitCode: denied.exitCode, signal: null });
+    } else if (direct) {
+      started = this.runDirect(direct, spec, stdin, out, err, abort.signal);
+      served = started.done;
+    } else if (native) {
+      served = this.runNative(native, spec, stdin, out, err, abort.signal);
+    }
     const done = served ? served.finally(() => spec.signal?.removeEventListener('abort', onAbort)) : (async () => {
       const input = await stdin.text;
       try {
-        const result = await execShell(plan.writable, plan.scriptFromStdin ? input : plan.script, {
+        const result = await execShell(writable, plan.scriptFromStdin ? input : plan.script, {
           ...(plan.args ? { args: plan.args } : {}),
           ...(plan.scriptFromStdin ? {} : { stdin: input }),
           cwd: spec.cwd,
@@ -256,6 +254,7 @@ export class IosSubprocessRuntime extends SubprocessRuntime {
 
   /** A line-editing terminal whose lines run through just-bash, keeping cwd and exported variables between lines. */
   async spawnTerminal(spec) {
+    const { writable } = commandPolicy(spec.argv);
     const agent = scopeOf(this.ctx);
     const owner = agent && { agent, agents: this.ctx.get('agents'), tools: this.ctx.get('tools') };
     const output = new PassThrough();
@@ -281,7 +280,7 @@ export class IosSubprocessRuntime extends SubprocessRuntime {
       revision++;
       try {
         const result = await withActionCaller(owner && { ...owner, signal: current.signal }, () =>
-          execShell(undefined, `${text}\nprintf '\\0%s' "$PWD"`, { cwd, env, replaceEnv: true, signal: current.signal }));
+          execShell(writable, `${text}\nprintf '\\0%s' "$PWD"`, { cwd, env, replaceEnv: true, signal: current.signal }));
         const marker = result.stdout.lastIndexOf('\0');
         const shown = marker >= 0 ? result.stdout.slice(0, marker) : result.stdout;
         // just-bash reports PWD without its leading slash when rooted at /.
