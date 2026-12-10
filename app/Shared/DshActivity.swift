@@ -6,17 +6,16 @@ import Foundation
 /// Compiled into the app and the widget extension; the app starts and updates
 /// it (`LiveActivityController`), the extension draws it.
 struct DshActivityAttributes: ActivityAttributes {
+    /// System surfaces may render this even when notification previews are hidden.
+    /// Keep titles, command text and questions in the session that `url` opens.
     struct ContentState: Codable, Hashable {
         enum Phase: String, Codable { case running, approval, question, done }
 
         var phase: Phase
         /// The session in focus: the one waiting on the user, else the latest running one.
         var sessionId: String
-        var title: String
         /// Other sessions running or waiting besides the one in focus.
         var others: Int
-        /// The approval reason or the open question.
-        var detail: String?
         /// While running: the kind of step the session is on (「正在运行命令」), never its arguments,
         /// since the lock screen shows it to anyone holding the phone. Nil for a computer's session.
         var step: String?
@@ -41,6 +40,7 @@ struct DshActivityAttributes: ActivityAttributes {
 struct AnswerApprovalIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "答复工具审批"
     static var isDiscoverable = false
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
 
     @Parameter(title: "事件") var eventId: String
     @Parameter(title: "会话") var agentId: String

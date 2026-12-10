@@ -38,3 +38,11 @@ run MarkdownTableTests app/DshIOS/Core/MarkdownTable.swift
 run NameCheckTests app/DshIOS/Core/NameCheck.swift
 run AvatarCheckTests app/DshIOS/Core/NameCheck.swift app/DshIOS/Core/AvatarCheck.swift
 TZ=America/New_York run_objc AlarmDateTests native/ios-native/caps_alarm.m
+
+# ActivityKit is iOS-only. Pass a booted simulator UDID to exercise its wire format there.
+if [[ -n "${1:-}" ]]; then
+  xcrun --sdk iphonesimulator swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+    -target "$(uname -m)-apple-ios17.0-simulator" -parse-as-library -o "$out/LiveActivityPrivacyTests" \
+    app/Shared/DshActivity.swift app/Shared/DshLink.swift app/UnitTests/LiveActivityPrivacyTests.swift
+  xcrun simctl spawn "$1" "$out/LiveActivityPrivacyTests"
+fi
