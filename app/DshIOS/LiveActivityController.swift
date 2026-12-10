@@ -232,7 +232,7 @@ final class LiveActivityController {
                 } else {
                     app.sessions[state.sessionId]?.running == false
                 }
-                if idle { CompletionNotifications.post(state, activityId: activity.id) }
+                if idle { CompletionNotifications.post(sessionId: state.sessionId, activityId: activity.id) }
             }
         }
         Task { await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy) }
@@ -332,7 +332,7 @@ final class CompletionNotifications: NSObject, UIApplicationDelegate, UNUserNoti
         return true
     }
 
-    static func post(_ state: LiveActivityController.State, activityId: String) {
+    static func post(sessionId: String, activityId: String) {
         guard UIApplication.shared.applicationState == .background else { return }
         Task {
             let center = UNUserNotificationCenter.current()
@@ -343,10 +343,10 @@ final class CompletionNotifications: NSObject, UIApplicationDelegate, UNUserNoti
             guard UIApplication.shared.applicationState == .background else { return }
             let content = UNMutableNotificationContent()
             content.title = String(localized: "已完成")
-            content.body = state.title
+            content.body = String(localized: "打开会话")
             content.sound = .default
             content.threadIdentifier = "dsh.done"
-            content.userInfo = [sessionKey: state.sessionId]
+            content.userInfo = [sessionKey: sessionId]
             do {
                 try await center.add(UNNotificationRequest(identifier: "dsh.done.\(activityId)", content: content, trigger: nil))
             } catch {
