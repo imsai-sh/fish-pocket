@@ -162,7 +162,7 @@ final class LiveActivityController {
             pendingStep = nil
             // A new approval, the phone's own or one a computer sends without buttons to answer it here.
             let alert = next.phase == .approval && (last?.phase != .approval || last?.approval != next.approval || last?.sessionId != next.sessionId)
-                ? AlertConfiguration(title: "等你允许", body: "\(next.title)：\(next.detail ?? "")", sound: .default)
+                ? AlertConfiguration(title: "等你允许", body: "打开会话查看详情", sound: .default)
                 : nil
             last = next
             lastSent = .now
@@ -204,7 +204,6 @@ final class LiveActivityController {
         self.activity = nil
         last = nil
         state.phase = .done
-        state.detail = nil
         state.step = nil
         state.stepSymbol = nil
         state.approval = nil
@@ -238,19 +237,17 @@ final class LiveActivityController {
 
         var state: State
         if let (agentId, pending) = approvals.min(by: { $0.key < $1.key }), let approval = pending.first {
-            let reason = approval.reason?.isEmpty == false ? approval.reason! : String(localized: "工具 \(approval.toolName) 请求越权执行")
-            state = State(phase: .approval, sessionId: agentId, title: title(agentId, in: app), others: 0, detail: reason,
+            state = State(phase: .approval, sessionId: agentId, others: 0,
                           approval: .init(eventId: approval.id, agentId: agentId), startedAt: .now)
         } else if let session = awayApproval {
             state = remote(session, phase: .approval, in: app)
         } else if let id = questions.first {
-            let question = app.control(id, "userQuestions")?["active"].array.first?["questions"].array.first?["question"].string
-            state = State(phase: .question, sessionId: id, title: title(id, in: app), others: 0, detail: question, startedAt: .now)
+            state = State(phase: .question, sessionId: id, others: 0, startedAt: .now)
         } else if let session = awayQuestion {
             state = remote(session, phase: .question, in: app)
         } else if let session = running.first {
             let step = held?.sessionId == session.id ? held.map(Self.step(of:)) : nil
-            state = State(phase: .running, sessionId: session.id, title: title(session.id, in: app), others: 0,
+            state = State(phase: .running, sessionId: session.id, others: 0,
                           step: step?.text, stepSymbol: step?.symbol, startedAt: .now)
         } else if let session = awayRunning {
             state = remote(session, phase: .running, in: app)
@@ -282,21 +279,14 @@ final class LiveActivityController {
         return (streaming ? kind.preparing : kind.running, kind.symbol)
     }
 
-    /// A session on a computer: what it asks while it waits, else whose it is (the agent and
-    /// the machine). The buttons come with an approval one tap answers.
+    /// A remote approval uses the same private route back into the app as a local one.
     private static func remote(_ session: RemoteSession, phase: State.Phase, in app: AppModel) -> State {
         let id = RemoteStore.selection(session.id)
         let request = session.waiting ? app.remote.requests[session.id] : nil
-        let place = "\(session.agentTag) · \(app.remote.deviceName(of: session))"
-        return State(phase: phase, sessionId: id, title: session.displayTitle, others: 0, detail: request?.summary ?? place,
+        return State(phase: phase, sessionId: id, others: 0,
                      approval: request?.quickAnswers == nil ? nil : request.map { .init(eventId: $0.id, agentId: id) }, startedAt: .now)
     }
 
-    /// Approvals may come from a subagent, which has no title of its own.
-    private static func title(_ id: String, in app: AppModel) -> String {
-        if let session = app.sessions[id], !session.isSubagent { return app.title(of: id) }
-        return String(localized: "子智能体")
-    }
 }
 
 private extension StepKind {
