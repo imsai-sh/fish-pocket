@@ -261,11 +261,29 @@ private struct StartupView: View {
 /// plugin's lines, so it says so instead.
 struct LogPrivacyNote: View {
     var body: some View {
-        Label("日志可能含有隐私信息，分享前请先检查，只发给你信任的人。", systemImage: "hand.raised")
+        Label("常见凭据已遮盖。只分享预览中的日志，请先检查。", systemImage: "hand.raised")
             .font(.footnote)
             .foregroundStyle(Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
+}
+
+/// The share sheet keeps this immutable copy alive until it finishes. Two windows can share different snapshots.
+final class SharedEngineLog: NSObject, UIActivityItemSource {
+    private let file: URL
+
+    private init(file: URL) { self.file = file }
+    deinit { try? FileManager.default.removeItem(at: file) }
+
+    static func items(_ preview: String) -> [Any] {
+        guard !preview.isEmpty else { return [] }
+        guard let file = try? EngineLogSnapshot.export(preview) else { return [preview] }
+        return [SharedEngineLog(file: file)]
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { file }
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { file }
 }
 
 /// The engine never reached the interface: it is still being waited for long past a
@@ -319,8 +337,8 @@ private struct EngineTrouble: View {
             HStack(spacing: 12) {
                 Button("复制报告") { copyToPasteboard(report()) }
                     .buttonStyle(.capsule(repair == nil ? .primary : .secondary, height: 44))
-                if FileManager.default.fileExists(atPath: logFile.path) {
-                    ShareButton({ [logFile] }) { Text("分享日志") }
+                if !log.isEmpty {
+                    ShareButton({ SharedEngineLog.items(log) }) { Text("分享日志") }
                         .buttonStyle(.capsule(.secondary, height: 44))
                 }
             }
@@ -332,8 +350,15 @@ private struct EngineTrouble: View {
         .task {
             // A failing boot writes another round of errors every few seconds, so keep
             // up with it: what is on screen is what gets copied.
+            var previous: Date?
             while !Task.isCancelled {
-                load()
+                let modified = try? logFile.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                if previous != modified {
+                    log = await Task.detached(priority: .utility) { [logFile] in
+                        EngineLogSnapshot.read(logFile, limit: 32_000)
+                    }.value
+                    previous = modified
+                }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -362,12 +387,4 @@ private struct EngineTrouble: View {
         return ThisDevice.model
     }
 
-    /// The tail is enough to see the failure repeat, and keeps a paste pasteable.
-    private func load() {
-        guard let handle = try? FileHandle(forReadingFrom: logFile) else { return }
-        defer { try? handle.close() }
-        let size = (try? handle.seekToEnd()) ?? 0
-        try? handle.seek(toOffset: size > 32_000 ? size - 32_000 : 0)
-        log = String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
-    }
 }
