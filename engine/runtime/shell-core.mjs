@@ -4,6 +4,9 @@
 // shell worker (shell-worker.mjs) loads it without them; the commands that do
 // need the engine are added by the caller (shell.mjs).
 import path from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { constants } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { Bash, InMemoryFs, MountableFs, OverlayFs, ReadWriteFs, defineCommand } from 'just-bash';
 
 /** Keep only the outermost of nested roots, sorted: one key per confinement. */
@@ -15,11 +18,14 @@ export function normalizeWritable(writable) {
 /** The cache key of a (normalized) confinement. */
 export const writableKey = (writable) => (writable === undefined ? '*' : JSON.stringify(writable));
 
-/** The largest file the interpreter's filesystems read (just-bash's default, named here for rg). */
-const READ_LIMIT = 10 * 1024 * 1024;
+// A backup can exceed just-bash's 10 MiB default. Directory searches retain
+// their smaller per-file budget so an unrelated video isn't read into memory.
+const READ_LIMIT = 128 * 1024 * 1024;
+const SEARCH_LIMIT = 10 * 1024 * 1024;
+const searching = new AsyncLocalStorage();
 
 /**
- * An rg result with the files over READ_LIMIT that it found under a searched
+ * An rg result with the files over SEARCH_LIMIT that it found under a searched
  * directory turned from errors into notes; with no other error left, an exit
  * status of 2 becomes the one for its matches. A file the caller named stays
  * an error, saying why.
@@ -34,11 +40,11 @@ async function skipLargeFiles({ stdout, stderr, exitCode }, args, ctx) {
     if (unread) {
       try { size = (await ctx.fs.stat(path.resolve(cwd, unread[1]))).size; } catch { /* gone: an error as reported */ }
     }
-    if (size <= READ_LIMIT) {
+    if (size <= SEARCH_LIMIT) {
       lines.push(line);
       failed = true;
     } else if (args.includes(unread[1])) {
-      lines.push(`rg: ${unread[1]}: over 10 MB, more than shell commands read; search it with Node or Python`);
+      lines.push(`rg: ${unread[1]}: over 10 MB search limit; search it with Node or Python`);
       failed = true;
     } else {
       lines.push(`rg: ${unread[1]}: skipped, over 10 MB`);
@@ -200,7 +206,7 @@ function directoriesOnly({ stdout, exitCode }, matchers, nul) {
  * (dsh-api-workspace-files passes it for the file search; paths here use no
  * other separator), and flags like `(?i)` at the start of a pattern, which
  * it drops: the grep tool has no other way to ignore case. Its default is
- * smart case; ripgrep's is case-sensitive. A file over READ_LIMIT found
+ * smart case; ripgrep's is case-sensitive. A file over SEARCH_LIMIT found
  * under a searched directory is skipped with a note, not reported as
  * unreadable: ripgrep would search it, and DSH's tools fail the whole search
  * on that exit status (2).
@@ -259,7 +265,8 @@ function rgCommand() {
         return `--${glob[1]}=${form.glob}`;
       });
     });
-    let result = await ctx.origCommand([...globs, ...(paths.length > 0 ? ['--', ...paths] : [])]);
+    let result = await searching.run(true, () =>
+      ctx.origCommand([...globs, ...(paths.length > 0 ? ['--', ...paths] : [])]));
     if (result.stderr.includes(': Unable to read file')) result = { ...result, ...(await skipLargeFiles(result, args, ctx)) };
     if (options.includes('--files') && matchers.some((m) => m.directories && !m.glob.startsWith('!'))) {
       result = { ...result, ...directoriesOnly(result, matchers, options.includes('--null') || options.includes('-0')) };
@@ -291,16 +298,76 @@ function rgCommand() {
  */
 const trapCommand = () => defineCommand('trap', async () => ({ stdout: '', stderr: '', exitCode: 0 }));
 
+// A byte count of a regular disk file needs an open descriptor, not its
+// contents decoded into a string. The VFS resolves the path first; only use
+// the disk descriptor if its identity is the one the mount actually exposes.
+async function wc(args, ctx) {
+  const file = args.at(-1);
+  const bytesOnly = args[0] === '-c' || args[0] === '--bytes';
+  const oneFile = (args.length === 2 && !file.startsWith('-')) ||
+    (args.length === 3 && args[1] === '--' && file !== '-');
+  if (bytesOnly && oneFile) {
+    const target = ctx.fs.resolvePath(ctx.cwd, file);
+    try {
+      const stat = await ctx.fs.stat(target);
+      if (stat.isFile && stat.size > SEARCH_LIMIT && stat.dev != null && stat.ino != null) {
+        const real = await ctx.fs.realpath(target);
+        const reader = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        try {
+          const actual = await reader.stat();
+          if (actual.isFile() && actual.dev === stat.dev && actual.ino === stat.ino) {
+            return { stdout: `${actual.size} ${file}\n`, stderr: '', exitCode: 0 };
+          }
+        } finally { await reader.close(); }
+      }
+    } catch { /* Let wc report an unreadable operand in its usual form. */ }
+  }
+  return ctx.origCommand(args);
+}
+
+// Some bundled commands translate every read failure to ENOENT. When a
+// named operand really exists and is too large, report the limiting size.
+function fileCommand(name, run = (args, ctx) => ctx.origCommand(args)) {
+  return defineCommand(name, async (args, ctx) => {
+    const result = await run(args, ctx);
+    if (!result.exitCode || !result.stderr.includes('No such file or directory')) return result;
+    const lines = result.stderr.split('\n');
+    for (const [i, line] of lines.entries()) {
+      const missing = /^(?:cat|wc|tar): (.+?): (?:Cannot open: )?No such file or directory$/.exec(line);
+      if (!missing) continue;
+      try {
+        const file = await ctx.fs.stat(ctx.fs.resolvePath(ctx.cwd, missing[1]));
+        if (file.isFile && file.size > READ_LIMIT) {
+          lines[i] = `${name}: EFBIG: file too large, read '${missing[1]}' (${file.size} bytes, max ${READ_LIMIT})`;
+        }
+      } catch { /* Preserve the original error for missing or inaccessible files. */ }
+    }
+    return { ...result, stderr: lines.join('\n') };
+  });
+}
+
 /** The interpreter's own commands, which run wherever the interpreter does. */
-export const LOCAL_COMMANDS = [rgCommand(), trapCommand()];
+export const LOCAL_COMMANDS = [rgCommand(), trapCommand(), fileCommand('wc', wc), fileCommand('cat'), fileCommand('tar')];
+
+// Both disk backends implement readFile and readFileBytes through
+// readFileBuffer. Keep their own size, permissions and symlink checks.
+const diskFiles = (Base) => class extends Base {
+  async readFileBuffer(target, ...rest) {
+    if (searching.getStore() && (await this.stat(target)).size > SEARCH_LIMIT) {
+      throw new Error(`EFBIG: over 10 MB search limit, read '${target}'`);
+    }
+    return super.readFileBuffer(target, ...rest);
+  }
+};
 
 // just-bash's real-directory filesystems rooted at "/" return realpath()
 // without the leading slash ("Users/x"), which then leaks into $PWD and pwd.
 const absoluteRealpath = (Base) => class extends Base {
   async realpath(target) { return path.posix.resolve('/', await super.realpath(target)); }
 };
-const RootReadWriteFs = absoluteRealpath(ReadWriteFs);
-const RootOverlayFs = absoluteRealpath(OverlayFs);
+const DiskReadWriteFs = diskFiles(ReadWriteFs);
+const RootReadWriteFs = absoluteRealpath(DiskReadWriteFs);
+const RootOverlayFs = absoluteRealpath(diskFiles(OverlayFs));
 
 /**
  * /dev for the interpreter: `null` discards writes and reads empty. just-bash
@@ -329,7 +396,7 @@ export function shellFs(writable) {
       { mountPoint: '/bin', filesystem: new InMemoryFs() },
       { mountPoint: '/usr/bin', filesystem: new InMemoryFs() },
       { mountPoint: '/dev', filesystem: new DevFs() },
-      ...(writable ?? []).map((root) => ({ mountPoint: root, filesystem: new ReadWriteFs({ root, allowSymlinks: true, maxFileReadSize: READ_LIMIT }) })),
+      ...(writable ?? []).map((root) => ({ mountPoint: root, filesystem: new DiskReadWriteFs({ root, allowSymlinks: true, maxFileReadSize: READ_LIMIT }) })),
     ],
   });
 }
