@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { Context } from '@deepseek-ai/cordis';
 import IosSubprocessRuntime from '../plugins/subprocess-ios/index.mjs';
+import { IosSandboxProvider } from '../plugins/sandbox-ios/index.mjs';
+import { matchesSignature } from '@deepseek-ai/dsh-sandbox';
 import { useShellWorkers } from '../runtime/shell-pool.mjs';
 import { buildGlobCommand, buildGrepCommand } from '@deepseek-ai/dsh-tool-fs-search';
 
@@ -23,6 +25,52 @@ async function runtime() {
 
 const collect = { maxBytes: 1 << 20 };
 const spec = (argv, cwd, extra = {}) => ({ argv, cwd, graceMs: 100, stdio: { stdin: 'ignore', stdout: collect, stderr: collect }, env: { PATH: '/bin', HOME: cwd }, ...extra });
+
+test('read-only and workspace policies refuse unfenced runtimes and keep ordinary shell commands', async t => {
+  const sp = await runtime();
+  const cwd = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ios-runtime-policy-')));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  for (const mode of ['read-only', 'workspace-write']) {
+    const policy = { mode, cwd, workspaceRoot: cwd };
+    for (const args of [['node', '--version'], ['pnpm', '--version'], ['bash', '-c', 'echo ready && node --version'],
+      ['bash', '-c', 'mini-app check fixture']]) {
+      const confined = await IosSandboxProvider.prototype.confine(args, policy);
+      const handle = sp.spawn(spec(confined.argv, cwd));
+      const { exitCode } = await handle.done;
+      assert.equal(exitCode, 126, args.join(' '));
+      assert.ok(matchesSignature(exitCode, handle.collected.stderr.readFrom(0).text, confined.denialSignatures));
+    }
+    const args = ['bash', '-c', mode === 'workspace-write' ? 'echo granted > result && cat result' : 'echo granted'];
+    const { argv } = await IosSandboxProvider.prototype.confine(args, policy);
+    const handle = sp.spawn(spec(argv, cwd));
+    assert.equal((await handle.done).exitCode, 0, `${mode}: ${handle.collected.stderr.readFrom(0).text}`);
+    assert.equal(handle.collected.stdout.readFrom(0).text, 'granted\n');
+  }
+  const full = sp.spawn(spec(['node', '-p', '6*7'], cwd));
+  assert.equal((await full.done).exitCode, 0);
+  assert.equal(full.collected.stdout.readFrom(0).text, '42\n');
+});
+
+test('the terminal keeps the sandbox policy for every entered line', async t => {
+  const sp = await runtime();
+  const cwd = fs.realpathSync.native(os.tmpdir());
+  const { argv } = await IosSandboxProvider.prototype.confine(['/bin/bash'], { mode: 'read-only', workspaceRoot: cwd });
+  const terminal = await sp.spawnTerminal({ argv, cwd, rows: 24, cols: 80, terminalType: 'xterm', env: { PATH: '/bin' } });
+  t.after(() => terminal.terminate());
+  const denial = new Promise(resolve => {
+    let text = '';
+    terminal.output.on('data', data => {
+      text += data.toString();
+      if (text.includes('node requires full access')) resolve();
+    });
+  });
+  await terminal.write('node --version\r');
+  await Promise.race([denial, new Promise((_, reject) => {
+    const timer = setTimeout(() => reject(new Error('expected a sandbox denial')), 3000);
+    timer.unref();
+    t.after(() => clearTimeout(timer));
+  })]);
+});
 
 test('bash -c runs on the real filesystem with cwd', async () => {
   const sp = await runtime();
