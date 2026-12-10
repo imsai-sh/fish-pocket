@@ -72835,6 +72835,40 @@
         }
       }
     },
+    "常见凭据已遮盖。只分享预览中的日志，请先检查。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Common credentials are hidden. Review the preview before sharing. Only its contents are shared."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han ocultado las credenciales habituales. Revisa la vista previa antes de compartirla. Solo se comparte lo que aparece en ella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般的な認証情報は非表示になっています。共有されるのはプレビューの内容だけです。共有前にご確認ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일반적인 인증 정보는 가려져 있습니다. 미리보기에 표시된 로그만 공유되므로 먼저 확인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常見的憑證已遮蔽。只會分享預覽中的記錄，請先確認。"
+          }
+        }
+      }
+    },
     "常见邮箱会自动识别，其他邮箱请手动填写。" : {
       "localizations" : {
         "en" : {
