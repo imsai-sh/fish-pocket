@@ -15,8 +15,8 @@ test('pin sends the id, and says where it went and what it replaced', async () =
   const text = await runMiniApp(['pin', 'ledger', '--replace'], host);
   assert.deepEqual(host.calls, [['pin', { id: 'ledger', replace: true }]]);
   assert.match(text, /^Pinned ledger \("记账本"\) to the tab bar, in place of diary \("日记"\)\./);
-  const plain = recorder({ pin: { app: { id: 'ledger', name: '记账本' }, place: 'sidebar' } });
-  assert.match(await runMiniApp(['pin', 'ledger'], plain), /the sidebar/);
+  const plain = recorder({ pin: { app: { id: 'ledger', name: '记账本' }, place: 'tabBar' } });
+  assert.match(await runMiniApp(['pin', 'ledger'], plain), /^Pinned ledger \("记账本"\) to the tab bar\./);
   assert.deepEqual(plain.calls, [['pin', { id: 'ledger', replace: false }]]);
 });
 

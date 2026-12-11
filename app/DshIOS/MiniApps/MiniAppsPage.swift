@@ -113,7 +113,7 @@ struct MiniAppsPage: View {
         }
     }
 
-    /// The page's title, and its row on 探索 and in the iPad's sidebar before iOS 18.
+    /// The page's title, and its row on 探索.
     static var tabTitle: String {
         String(localized: "tab.apps", defaultValue: "Mini Apps", comment: "Tab and page title: the small tools and games the user had the agent make")
     }

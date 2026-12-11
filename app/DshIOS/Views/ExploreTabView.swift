@@ -4,9 +4,7 @@ import WatchConnectivity
 /// The 探索 tab: 模型设置 first (设置 is the button at the top right), then Mini Apps, then what the agent can be given beyond a
 /// conversation of its own — plugins, connectors (with this device's capabilities), phone control,
 /// the computers of remote control — then Apple Watch, Shortcuts, the web version, sharing the
-/// app and (in Chinese, when the service turns it on) the shop, and last the rating, website, feedback and community links. On an iPad before iOS 18
-/// these are rows of the sidebar, Apple Watch, sharing and those links stay in 设置, and Mini
-/// Apps, 模型设置 and 设置 are sheets.
+/// app and (in Chinese, when the service turns it on) the shop, and last the rating, website, feedback and community links.
 struct ExploreTabView: View {
     enum Route: Hashable { case modelSettings, deskPet, miniApps, plugins, connectors, phoneControl, remote, watch, shortcuts, share, settings }
 
@@ -130,7 +128,7 @@ struct ExploreTabView: View {
                 case .watch: WatchSetupPage()
                 case .shortcuts: ShortcutsGuidePage()
                 case .share: ShareAppPage()
-                case .settings: SettingsView(pushed: true)
+                case .settings: SettingsView()
                 }
             }
             // The rows say whether iCTRL runs and whether the watch has the app; both change while

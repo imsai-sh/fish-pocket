@@ -33,10 +33,8 @@ import UIKit
         init(_ message: String) { self.message = message }
     }
 
-    /// iOS 17 的 iPad 没有 Tab 栏，固定的应用是侧边栏里的一行。
-    @MainActor private static var place: String {
-        if #available(iOS 18.0, *) { "tabBar" } else { UIDevice.current.userInterfaceIdiom == .pad ? "sidebar" : "tabBar" }
-    }
+    /// 固定的应用在哪：每台设备都是 Tab 栏。
+    private static let place = "tabBar"
 
     private static func entry(_ app: MiniApp) -> [String: Any] { ["id": app.id, "name": app.name] }
 

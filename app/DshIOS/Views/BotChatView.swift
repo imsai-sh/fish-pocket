@@ -367,11 +367,11 @@ extension BotPending {
     static func reason(_ code: String?) -> String {
         switch code {
         case "MISSING_CREDENTIAL", "INVALID_CREDENTIAL", "AUTH":
-            String(localized: "模型的 API Key 缺失或无效。到探索 › 模型设置检查（iOS 17 的 iPad 上在侧边栏），或者在它的资料页换个模型。")
+            String(localized: "模型的 API Key 缺失或无效。到探索 › 模型设置检查，或者在它的资料页换个模型。")
         case "QUOTA", "ACCOUNT_QUOTA":
             String(localized: "模型的额度用完了。充值或换个模型后再试。")
         case "ACCOUNT_SIGN_IN_REQUIRED", "ACCOUNT_SIGNED_OUT", "ACCOUNT_TOKEN_INVALID":
-            String(localized: "DeepSeek 账号需要重新登录。到探索 › 模型设置登录后再试（iOS 17 的 iPad 上在侧边栏）。")
+            String(localized: "DeepSeek 账号需要重新登录。到探索 › 模型设置登录后再试。")
         default:
             String(localized: "运行出错了（\(code ?? "?")）。")
         }

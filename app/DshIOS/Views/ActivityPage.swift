@@ -14,8 +14,6 @@ import SwiftUI
 /// explanations around them: the card is a title, the empty page one line; the 后台保活 switches
 /// are in 设置 only (`KeepAliveSection`).
 struct ActivityPage: View {
-    /// The 活动 tab; otherwise a sheet (`SheetStack`, an iPad before iOS 18).
-    var asTab = false
     /// Opens a conversation, a Bot's chat or a group where the shell shows them.
     let open: (RunningWork.Place) -> Void
 
@@ -180,7 +178,7 @@ struct ActivityPage: View {
                 }
             }
         }
-        .modifier(TabEdges(on: asTab))
+        .tabEdgesSoftened()
         .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
         .inkTint()
@@ -1079,10 +1077,3 @@ private struct SearchWhenLong: ViewModifier {
     }
 }
 
-/// The soft edge 探索 has under the tab bar, on the tab only (not in the sheet).
-private struct TabEdges: ViewModifier {
-    let on: Bool
-    func body(content: Content) -> some View {
-        if on { content.tabEdgesSoftened() } else { content }
-    }
-}

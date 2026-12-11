@@ -192,18 +192,14 @@ final class AppModel {
     var pluginStoreRequest: UUID?
     /// Open the engine's web version, where plugin interfaces live (the root view consumes it).
     var webRequest: UUID?
-    /// Open 模型设置, the sidebar's row before iOS 18 on iPad (the root view consumes it).
+    /// Open 模型设置 in a sheet, from the drawer's corner button (the root view consumes it).
     var modelSettingsRequest: UUID?
     /// Open the connectors (the root view consumes it).
     var connectorsRequest: UUID?
     /// Open 操控手机, the iCTRL switch (the root view consumes it).
     var phoneControlRequest: UUID?
-    /// Open the 快捷指令 guide, the sidebar's row before iOS 18 on iPad (the root view consumes it).
-    var shortcutsRequest: UUID?
     /// The drawer's 我的应用 row: the shell opens the page.
     var miniAppsRequest: UUID?
-    /// The drawer's 活动 row: the shell opens the page.
-    var todoRequest: UUID?
     /// A credential step to open (set through `requestCredentials`; the root view consumes it).
     var credentialRequest: (step: CredentialStep, token: UUID)?
     /// The session in the main view, kept by the root view (unread completions skip it).

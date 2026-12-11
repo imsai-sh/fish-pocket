@@ -23,8 +23,8 @@ struct DrawerView: View {
         }
     }
 
-    /// What it is drawn as: the sidebar (the drawer that slides out over the tab bar on an iPhone, and an
-    /// iPad's before iOS 18), the 会话 tab's list (search included), or 设置 → 已归档会话 (`archive()`).
+    /// What it is drawn as: the sidebar (the drawer that slides out over the tab bar on an iPhone), the
+    /// 会话 tab's list (search included), or 设置 → 已归档会话 (`archive()`).
     enum Style { case sidebar, sessions, archived }
 
     /// The pages of the 会话 tab's stack (`MainView`).
@@ -40,14 +40,8 @@ struct DrawerView: View {
     let workspace: Workspace?
     /// Tells the root view where session rows are: a swipe there is the row's.
     let rowFrames: DrawerRowFrames
-    /// The plugin store is what the window shows beside the sidebar.
-    var pluginsSelected = false
-    /// The window shows `selection` beside the list. Not while the Bot pages or the plugin store
-    /// stand in its place: its row is not marked then, as if two places were open at once.
-    var selectionShown = true
     let select: (String) -> Void
     let newConversation: (Workspace) -> Void
-    let openSettings: () -> Void
     let openSchedules: () -> Void
     let openCordis: () -> Void
     let openSignIn: () -> Void
@@ -57,13 +51,11 @@ struct DrawerView: View {
     var openInWindow: ((String) -> Void)?
     /// Open a Mini App from its row, the drawer going as it opens.
     var openMiniApp: (String) -> Void = MiniAppPresenter.open
+    /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 hold at hand
+    /// (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is not in it; the five Bots or groups
+    /// that moved last stand above 会话 (`botRows`), and the three Mini Apps the person made last with
+    /// a row to all of them (`miniAppRows`).
     var style = Style.sidebar
-    /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
-    /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and in place of
-    /// the Bot entry the five Bots or groups that moved last stand above 会话 (`botRows`). Mini Apps
-    /// the same way: the three the person made last and a row to all of them (`miniAppRows`).
-    var overTabs = false
-    var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
 
     @AppStorage("dsh.drawer.groupBy") private var groupBy = GroupBy.workspace
     /// Groups the user opened or closed, as JSON `{workspaceId: Bool}`.
@@ -80,12 +72,9 @@ struct DrawerView: View {
     @State private var searching = false
     @State private var phoneControl = PhoneControlService()
     @State private var miniApps = MiniAppStore.shared
-    @State private var pin = MiniAppPin.shared
-    @State private var nowPlaying = NowPlaying.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var removingWorkspace: Workspace?
     @State private var showNewWorkspace = false
-    @State private var showDeskPet = false
     /// Archived conversations the person asked to delete for good, waiting for the confirmation.
     @State private var deleting: DeleteRequest?
     @State private var deleteRunning = false
@@ -120,43 +109,15 @@ struct DrawerView: View {
             Text("文件夹和会话都会保留，会话移到「未分组」。")
         }
         .sheet(isPresented: $showNewWorkspace) { NewWorkspaceView().sheetNotices() }
-        .sheet(isPresented: $showDeskPet) {
-            SheetStack {
-                DeskPetSettingsPage(onCreate: { showDeskPet = false }, onRevise: { origin in
-                    showDeskPet = false
-                    onReviseDeskPet?(origin)
-                })
-            }
-            .settingsStyle()
-            .sheetNotices()
-        }
     }
 
     private var sidebar: some View {
         NavigationStack {
             List {
-                if !overTabs {
-                    BotDrawerEntry()
-                        .padding(.top, 4)
-                        .plainRow()
-                    // As on the tab bar: 活动 after Bot, then what 探索 holds.
-                    todoRow
-                    modelSettingsRow
-                    deskPetRow
-                    pluginsRow
-                    miniAppsRow
-                    if let pinned = pin.app { pinnedAppRow(pinned) }
-                }
                 connectorsRow
                 if app.fishPocket.phoneControlEntry { phoneControlRow }
-                if overTabs {
-                    miniAppRows
-                    botRows
-                } else {
-                    webRow
-                    shortcutsRow
-                    remoteControlRow
-                }
+                miniAppRows
+                botRows
                 sessionsHeader
                 if app.remote.expired { remoteExpiredRow }
                 if grouping == .time { timeList } else { groupList }
@@ -451,42 +412,6 @@ struct DrawerView: View {
         .plainRow()
     }
 
-    /// 模型设置: the accounts, the API key, the models, voice, 生图 and the access mode, out of 设置 as on the 探索 tab.
-    private var modelSettingsRow: some View {
-        Button { Haptics.tap(); app.modelSettingsRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "cpu").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("模型设置").font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text("账号、模型、语音、生图和访问模式").font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
-    /// Plugins are found here rather than three levels down in settings.
-    private var pluginsRow: some View {
-        Button { Haptics.tap(); app.pluginStoreRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "puzzlepiece.extension").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("插件").font(.subheadline.weight(pluginsSelected ? .medium : .regular)).foregroundStyle(Palette.ink)
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .background(pluginsSelected ? Palette.bubble : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
     /// What the agent can reach: services over MCP (GitHub, Notion…) and, as a category of their
     /// own, this phone's device capabilities. The MCP services come with the Bot plugin but every
     /// conversation gets their tools, so the way in is here, not only in the Bot team's settings.
@@ -501,28 +426,6 @@ struct DrawerView: View {
                 Text("连接器").font(.subheadline).foregroundStyle(Palette.ink)
                 Spacer()
                 Text(connected > 0 ? String(localized: "\(connected) 个已连接") : String(localized: "服务和本机能力")).font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
-    /// 活动 (the tab bar's tab): what is under way on this phone; it says how much.
-    private var todoRow: some View {
-        // Alarms need iOS 26, and this row is an iPad's before iOS 18: none to count.
-        let count = app.runningWork.count + app.liveJobs.count + app.armedSchedules.count + app.chatAppLinks.count + app.openBrowsers.count
-        return Button { Haptics.tap(); app.todoRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                // Level bars while music Fish Pocket put on plays, as the tab bar's 活动 shows them.
-                Image(nowPlaying.shown && nowPlaying.playing ? "fp.todo.playing" : "fp.todo")
-                    .font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text(ActivityPage.title).font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text(count == 0 ? String(localized: "后台运行的事") : String(localized: "\(count) 项")).font(.footnote).foregroundStyle(Palette.secondary)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
@@ -603,41 +506,6 @@ struct DrawerView: View {
         .task { miniApps.loadIfNeeded() }
     }
 
-    /// The Mini App pinned to the tab bar (`MiniAppPin`): a row here, under Mini Apps. Over the tab bar it brings
-    /// the app's tab forward; on an iPad before iOS 18, which has no tab bar, it opens the app full screen.
-    private func pinnedAppRow(_ pinned: MiniApp) -> some View {
-        Button { Haptics.tap(); MiniAppPresenter.open(pinned.id) } label: {
-            HStack(spacing: 12) {
-                MiniAppIcon(pinned, size: 22)
-                Text(pinned.name).font(.subheadline).foregroundStyle(Palette.ink).lineLimit(1)
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-        .contextMenu { MiniAppPinButton(app: pinned) }
-    }
-
-    private var deskPetRow: some View {
-        Button { Haptics.tap(); showDeskPet = true } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "pawprint").font(.callout).frame(width: 22)
-                Text("桌宠").font(.subheadline)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .plainRow()
-    }
-
     /// 操控手机: the agent taps and reads other apps through iCTRL, which the user installs
     /// themselves. One of the app's main features, so a row of its own; it says whether the
     /// service is up.
@@ -666,64 +534,7 @@ struct DrawerView: View {
         .plainRow()
     }
 
-    /// The web version: plugin interfaces are not shown natively, so it gets a row of its own.
-    private var webRow: some View {
-        Button { Haptics.tap(); app.webRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "globe").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("DeepSeek 官方网页").font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text("插件界面").font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
-    /// 快捷指令: what Siri and the Shortcuts app can open, and how to make an automation of it.
-    private var shortcutsRow: some View {
-        Button { Haptics.tap(); app.shortcutsRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "square.2.layers.3d").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("快捷指令").font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text("Siri 和自动化").font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
-    /// The computers of the user's Agents Anywhere account: signing in, then the machines themselves.
-    /// A row here, not a line in settings: until it is found, nothing of it shows anywhere else.
-    private var remoteControlRow: some View {
-        Button { Haptics.tap(); app.remoteRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "laptopcomputer.and.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("远程控制").font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text(remoteControlNote).font(.footnote).foregroundStyle(remote.expired ? Palette.waiting : Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-    }
-
-    private var remoteControlNote: String { Self.remoteControlNote(remote) }
-
-    /// What the 远程控制 row says beside its name, here and on the 工具 tab.
+    /// What the 远程控制 row on the 探索 tab says beside its name.
     static func remoteControlNote(_ remote: RemoteStore) -> String {
         if remote.expired { return String(localized: "重新登录") }
         // Signed in with no computer on the account yet (or the last one removed): the same invitation.
@@ -786,17 +597,13 @@ struct DrawerView: View {
         }
     }
 
-    /// Settings on a tap; over the tab bar 模型设置, in a sheet over the drawer as 连接器 opens (设置
-    /// itself is the 探索 tab's gear). Holding it reaches what is not about finding a session:
+    /// 模型设置 on a tap, in a sheet over the drawer as 连接器 opens (设置 itself is the 探索 tab's
+    /// gear). Holding it reaches what is not about finding a session:
     /// automations (also in settings), the Cordis panel, signing in.
     /// Signed in, it is Platform's picture, as the web sidebar's account button is.
     private var settingsButton: some View {
         Menu {
-            if overTabs {
-                Button(action: openModelSettings) { Label("模型设置", systemImage: "cpu") }
-            } else {
-                Button(action: openSettings) { Label("设置", systemImage: "gearshape") }
-            }
+            Button(action: openModelSettings) { Label("模型设置", systemImage: "cpu") }
             Button(action: openSchedules) {
                 if let count = app.scheduleCount, count > 0 {
                     Label("自动化（\(count)）", systemImage: "clock")
@@ -828,7 +635,7 @@ struct DrawerView: View {
             .floatingGlass(in: Circle())
             .contentShape(Circle())
         } primaryAction: {
-            if overTabs { openModelSettings() } else { openSettings() }
+            openModelSettings()
         }
         // Plain: from iOS 26 the system otherwise rings the glass circle with a grey one of its own.
         .buttonStyle(.plain)
@@ -841,7 +648,7 @@ struct DrawerView: View {
     }
 
     private var accountTitle: String {
-        guard app.account.signedIn else { return overTabs ? String(localized: "模型设置") : String(localized: "设置") }
+        guard app.account.signedIn else { return String(localized: "模型设置") }
         let profile = app.account.profileValue
         return profile?["name"].string ?? profile?["contact"].string ?? String(localized: "已登录 DeepSeek")
     }
@@ -1101,7 +908,7 @@ struct DrawerView: View {
 
     /// The session whose row is marked as the one open: `selection`, while it is on screen.
     /// The list still keeps it in view (`shownCount`, `revealSelection`) when it is not.
-    private var marked: String? { selectionShown ? selection : nil }
+    private var marked: String? { selection }
 
     /// The group whose rows show the current session. A new conversation is blank and
     /// in none until its first message, when it shows up here.
@@ -1210,7 +1017,7 @@ struct DrawerView: View {
     /// so nothing here selects or starts a conversation.
     static func archive() -> DrawerView {
         DrawerView(selection: nil, workspace: nil, rowFrames: DrawerRowFrames(),
-                   select: { _ in }, newConversation: { _ in }, openSettings: {}, openSchedules: {}, openCordis: {},
+                   select: { _ in }, newConversation: { _ in }, openSchedules: {}, openCordis: {},
                    openSignIn: {}, style: .archived)
     }
 
