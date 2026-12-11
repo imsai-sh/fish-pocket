@@ -562,7 +562,7 @@ private struct ActivityMiniApps: View {
     @MainActor
     private static func shown(_ store: MiniAppStore) -> (apps: [MiniApp], examples: Bool) {
         let examples = MiniAppExamples.ids
-        let mine = store.apps.filter { !examples.contains($0.id) }
+        let mine = store.mine
         guard mine.isEmpty else { return (mine, false) }
         let samples = MiniAppExamples.Kind.allCases.flatMap { kind in
             store.apps.filter { examples.contains($0.id) && MiniAppExamples.kind(of: $0.id) == kind }

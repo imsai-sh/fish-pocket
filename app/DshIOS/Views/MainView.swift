@@ -626,12 +626,12 @@ struct MainView: View {
     /// and for the Bot list beside the chat on its Bot tab.
     private var sessionsSideBySide: Bool { usesTabs && layoutWidth == .regular }
 
-    /// The drawer over the tab bar, on an iPhone: swiped in from the left edge of any tab's first
-    /// page (a pushed page takes that edge for going back), or its button there. Not on iPhone Duo
-    /// or an iPad, folded or narrow as they may be: they keep the tabs as they were, the tab bar
-    /// opening into the system's sidebar.
+    /// The drawer over the tab bar, on an iPhone and iPhone Duo folded (its outer screen is a phone's):
+    /// swiped in from the left edge of any tab's first page (a pushed page takes that edge for going
+    /// back), or its button there. Not on iPhone Duo open, nor on an iPad however narrow: they keep the
+    /// tabs as they were, the tab bar opening into the system's sidebar. Opening the Duo closes it.
     private var tabDrawerOn: Bool {
-        usesTabs && layoutWidth != .regular && UIDevice.current.userInterfaceIdiom == .phone && !ThisDevice.isDuo
+        usesTabs && layoutWidth != .regular && UIDevice.current.userInterfaceIdiom == .phone
     }
 
     /// The window's width changed on screen (an iPad window resized, iPhone Duo folded or opened).
@@ -2410,9 +2410,11 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
             let progress = on ? min(1, max(0, (open ? 1 : 0) + drag / width)) : 0
             ZStack(alignment: .leading) {
                 // Pushed aside by the drawer, tab bar and all, rather than covered: the page moves
-                // with it, its edge at the drawer's.
+                // with it, its edge at the drawer's. Not on iPhone Duo folded: there the system keeps
+                // the tab bar in a column at the screen's trailing edge, which stays where it is as the
+                // page moves, and the page slid in under it. There the drawer covers the page.
                 page
-                    .offset(x: progress * width)
+                    .offset(x: ThisDevice.isDuo ? 0 : progress * width)
                     .accessibilityHidden(on && open)
                 if on {
                     Palette.scrim

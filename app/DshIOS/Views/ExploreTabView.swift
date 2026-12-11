@@ -44,7 +44,7 @@ struct ExploreTabView: View {
                 }
                 Section {
                     row(.miniApps, Text(MiniAppsPage.tabTitle), .miniApps, "与 AI 共创",
-                        status: miniApps.apps.isEmpty ? nil : String(localized: "\(miniApps.apps.count) 个 Mini App"))
+                        status: miniApps.mine.isEmpty ? nil : String(localized: "\(miniApps.mine.count) 个 Mini App"))
                 } header: {
                     Text("创作")
                 }

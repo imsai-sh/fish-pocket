@@ -536,7 +536,7 @@ struct DrawerView: View {
     /// 我的应用: the small tools and games the agent made, which open without the engine. The count is
     /// of the person's own: the examples came with the app, they made none of them.
     private var miniAppsRow: some View {
-        let mine = myMiniApps.count
+        let mine = miniApps.mine.count
         return Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
             HStack(spacing: 12) {
                 Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
@@ -559,19 +559,13 @@ struct DrawerView: View {
     /// page. With none of their own, the one Mini Apps row. The pinned one is a tab here, no row of its own.
     @ViewBuilder
     private var miniAppRows: some View {
-        let mine = myMiniApps
+        let mine = miniApps.mine
         if mine.isEmpty {
             miniAppsRow
         } else {
             ForEach(mine.prefix(3)) { recentMiniAppRow($0) }
             allMiniAppsRow
         }
-    }
-
-    /// The Mini Apps the person made, newest first: the examples left out.
-    private var myMiniApps: [MiniApp] {
-        let examples = MiniAppExamples.ids
-        return miniApps.apps.filter { !examples.contains($0.id) }
     }
 
     /// One of the person's Mini Apps: full screen over everything, the drawer gone behind it.
@@ -792,12 +786,17 @@ struct DrawerView: View {
         }
     }
 
-    /// Settings on a tap. Holding it reaches what is not about finding a session:
+    /// Settings on a tap; over the tab bar 模型设置, in a sheet over the drawer as 连接器 opens (设置
+    /// itself is the 探索 tab's gear). Holding it reaches what is not about finding a session:
     /// automations (also in settings), the Cordis panel, signing in.
     /// Signed in, it is Platform's picture, as the web sidebar's account button is.
     private var settingsButton: some View {
         Menu {
-            Button(action: openSettings) { Label("设置", systemImage: "gearshape") }
+            if overTabs {
+                Button(action: openModelSettings) { Label("模型设置", systemImage: "cpu") }
+            } else {
+                Button(action: openSettings) { Label("设置", systemImage: "gearshape") }
+            }
             Button(action: openSchedules) {
                 if let count = app.scheduleCount, count > 0 {
                     Label("自动化（\(count)）", systemImage: "clock")
@@ -829,15 +828,20 @@ struct DrawerView: View {
             .floatingGlass(in: Circle())
             .contentShape(Circle())
         } primaryAction: {
-            openSettings()
+            if overTabs { openModelSettings() } else { openSettings() }
         }
         // Plain: from iOS 26 the system otherwise rings the glass circle with a grey one of its own.
         .buttonStyle(.plain)
         .accessibilityLabel(Text(accountTitle))
     }
 
+    private func openModelSettings() {
+        Haptics.tap()
+        app.modelSettingsRequest = UUID()
+    }
+
     private var accountTitle: String {
-        guard app.account.signedIn else { return String(localized: "设置") }
+        guard app.account.signedIn else { return overTabs ? String(localized: "模型设置") : String(localized: "设置") }
         let profile = app.account.profileValue
         return profile?["name"].string ?? profile?["contact"].string ?? String(localized: "已登录 DeepSeek")
     }

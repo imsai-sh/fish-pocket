@@ -26,7 +26,7 @@ struct MiniAppsPage: View {
 
     var body: some View {
         let examples = MiniAppExamples.ids
-        let mine = store.apps.filter { !examples.contains($0.id) }
+        let mine = store.mine
         let samples = store.apps.filter { examples.contains($0.id) }
         let grid = IconGrid(width: page.width, wide: sizeClass == .regular)
         ScrollView {

@@ -122,6 +122,13 @@ final class MiniAppStore {
     private(set) var apps: [MiniApp] = []
     private(set) var loaded = false
 
+    /// The apps the person made, newest first: the examples, which came with the app, left out. What
+    /// every count of their Mini Apps counts.
+    var mine: [MiniApp] {
+        let examples = MiniAppExamples.ids
+        return apps.filter { !examples.contains($0.id) }
+    }
+
     /// Read now, before returning: for those that go on to use what is there.
     func refresh() {
         MiniAppExamples.install()
