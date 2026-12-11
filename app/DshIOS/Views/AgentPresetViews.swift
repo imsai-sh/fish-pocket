@@ -199,7 +199,8 @@ struct ChatModeSwitch: View {
     private func segment(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button {
             guard !on else { return }
-            Haptics.select()
+            // A change of what the conversation can do, not a pick in a list: felt, not a tick.
+            Haptics.firm()
             action()
         } label: {
             Label(title, systemImage: icon)
