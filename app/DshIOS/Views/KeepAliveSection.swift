@@ -6,7 +6,7 @@ import SwiftUI
 ///   whole time it is off screen; on, only while the 活动 tab lists work that needs the engine. It
 ///   says when the silent audio plays, so it is greyed out while that is off.
 /// - 静音音频 (on by default): how, with silent audio. Turning it off asks first.
-/// - 任务续跑 (iOS 26+, on by default): the system's continued-processing task, which only ever
+/// - 任务续跑 (iOS 26+, off by default): the system's continued-processing task, which only ever
 ///   runs for turns still going when the app leaves the screen.
 struct KeepAliveSection: View {
     @Environment(AppModel.self) private var app
