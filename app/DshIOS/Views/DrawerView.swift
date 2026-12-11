@@ -60,7 +60,7 @@ struct DrawerView: View {
     var style = Style.sidebar
     /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 already hold
     /// at hand (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is left out, and in place of
-    /// the Bot entry the three Bots or groups that moved last stand above 会话 (`botRows`). Mini Apps
+    /// the Bot entry the five Bots or groups that moved last stand above 会话 (`botRows`). Mini Apps
     /// the same way: the three the person made last and a row to all of them (`miniAppRows`).
     var overTabs = false
     var onReviseDeskPet: ((StoredDeskPet.CreationOrigin) -> Void)?
@@ -398,20 +398,20 @@ struct DrawerView: View {
         if let target = workspace ?? app.workspaces.first { newConversation(target) }
     }
 
-    /// Over the tab bar: the three Bots or groups whose chats moved last, with no Bot row over them
+    /// Over the tab bar: the five Bots or groups whose chats moved last, with no Bot row over them
     /// (the rows say what they are). The rest are on the Bot tab.
     private var botRows: some View {
         ForEach(recentBots) { recentBotRow($0) }
     }
 
-    /// The three Bots or groups that moved last, hidden ones left out; any that never moved come
+    /// The five Bots or groups that moved last, hidden ones left out; any that never moved come
     /// after those that did, in the team's order.
     private var recentBots: [BotListEntry] {
         let team = app.botTeam
         guard team.status == .ready else { return [] }
         let entries = team.bots.filter { !$0.hidden }.map(BotListEntry.bot) + team.rooms.filter { !$0.hidden }.map(BotListEntry.room)
         let dated = entries.enumerated().map { (at: team.activeAt($0.element) ?? .distantPast, order: -$0.offset, entry: $0.element) }
-        return dated.sorted { ($0.at, $0.order) > ($1.at, $1.order) }.prefix(3).map(\.entry)
+        return dated.sorted { ($0.at, $0.order) > ($1.at, $1.order) }.prefix(5).map(\.entry)
     }
 
     /// A Bot's chat or a group, opened on the Bot tab: its face where the rows above have their
@@ -533,14 +533,16 @@ struct DrawerView: View {
         .plainRow()
     }
 
-    /// 我的应用: the small tools and games the agent made, which open without the engine.
+    /// 我的应用: the small tools and games the agent made, which open without the engine. The count is
+    /// of the person's own: the examples came with the app, they made none of them.
     private var miniAppsRow: some View {
-        Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
+        let mine = myMiniApps.count
+        return Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
             HStack(spacing: 12) {
                 Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
                 Text(MiniAppsPage.tabTitle).font(.subheadline).foregroundStyle(Palette.ink)
                 Spacer()
-                Text(miniApps.apps.isEmpty ? String(localized: "小工具和小游戏") : String(localized: "\(miniApps.apps.count) 个 Mini App")).font(.footnote).foregroundStyle(Palette.secondary)
+                Text(mine == 0 ? String(localized: "小工具和小游戏") : String(localized: "\(mine) 个 Mini App")).font(.footnote).foregroundStyle(Palette.secondary)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
@@ -557,14 +559,19 @@ struct DrawerView: View {
     /// page. With none of their own, the one Mini Apps row. The pinned one is a tab here, no row of its own.
     @ViewBuilder
     private var miniAppRows: some View {
-        let examples = MiniAppExamples.ids
-        let mine = miniApps.apps.filter { !examples.contains($0.id) }
+        let mine = myMiniApps
         if mine.isEmpty {
             miniAppsRow
         } else {
             ForEach(mine.prefix(3)) { recentMiniAppRow($0) }
             allMiniAppsRow
         }
+    }
+
+    /// The Mini Apps the person made, newest first: the examples left out.
+    private var myMiniApps: [MiniApp] {
+        let examples = MiniAppExamples.ids
+        return miniApps.apps.filter { !examples.contains($0.id) }
     }
 
     /// One of the person's Mini Apps: full screen over everything, the drawer gone behind it.
