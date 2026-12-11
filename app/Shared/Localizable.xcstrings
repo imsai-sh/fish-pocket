@@ -786,6 +786,7 @@
       }
     },
     "已有 DeepSeek 开放平台的 API Key，填进来直接用。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

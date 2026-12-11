@@ -78,8 +78,6 @@ struct MainView: View {
     /// conversation still being made then leaves them where they went, or gives way to the newer one.
     @State private var navigationMark = 0
     @State private var onboarding: Onboarding?
-    /// 「添加 API Key」 was chosen in the sign-in sheet: its key editor follows once that sheet is gone.
-    @State private var keyEditorRef: String?
     /// 「Fish Pocket 账号」 was chosen in the sign-in sheet: its page follows once that sheet is gone.
     @State private var fishPocketAfterOnboarding = false
     /// The ask for a rating or a share (`SupportPrompt`'s `.support`).
@@ -737,12 +735,8 @@ struct MainView: View {
         .sheet(item: $onboarding, onDismiss: onboardingDismissed) { step in
             Group {
                 switch step {
-                case .signIn(let ref, let autoStart):
-                    SignInSheet(
-                        autoStart: autoStart,
-                        addAPIKey: { keyEditorRef = ref },
-                        useFishPocket: fishPocketOption
-                    )
+                case .signIn(_, let autoStart):
+                    SignInSheet(autoStart: autoStart, useFishPocket: fishPocketOption)
                 case .key(let ref):
                     OnboardingKeySheet(ref: ref) { onboarding = nil }
                 }
@@ -853,16 +847,11 @@ struct MainView: View {
         return { fishPocketAfterOnboarding = true }
     }
 
-    /// 「添加 API Key」 in the sign-in sheet hands over to the key editor once that sheet is gone.
+    /// 「Fish Pocket 账号」 in the sign-in sheet hands over to the Fish Pocket page once that sheet is gone.
     private func onboardingDismissed() {
-        if fishPocketAfterOnboarding {
-            fishPocketAfterOnboarding = false
-            sheet = .fishPocket
-            return
-        }
-        guard let ref = keyEditorRef else { return }
-        keyEditorRef = nil
-        onboarding = .key(ref: ref)
+        guard fishPocketAfterOnboarding else { return }
+        fishPocketAfterOnboarding = false
+        sheet = .fishPocket
     }
 
     // MARK: Layouts
