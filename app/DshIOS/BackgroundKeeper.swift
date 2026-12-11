@@ -15,7 +15,7 @@ import UIKit
 ///   running session, a background job, a switched-on automation, a connected chat app;
 ///   `AppModel.keepsAppAlive`): once that list stays empty for `linger`, the audio stops and the
 ///   system suspends the app as it would any other; nothing wakes it until the user is back.
-/// - The 后台保活 →「任务续跑」switch (iOS 26+, on by default): a
+/// - The 后台保活 →「任务续跑」switch (iOS 26+, off by default): a
 ///   `BGContinuedProcessingTask` when the app leaves the screen with sessions running, so a turn
 ///   can finish off screen; the system shows its progress and the user can stop it there. Not
 ///   submitted for work the user watches to the end.
@@ -27,9 +27,9 @@ final class BackgroundKeeper {
     /// 仅在有未完成任务或计划时: off unless the user turns it on.
     static let onDemandKey = "backgroundKeepAliveOnDemand"
     static let onDemandDefault = false
-    /// 任务续跑: on unless the user turns it off.
+    /// 任务续跑: off unless the user turns it on.
     static let continuedKey = "continuedProcessing"
-    static let continuedDefault = true
+    static let continuedDefault = false
     /// Matches `BGTaskSchedulerPermittedIdentifiers` in project.yml.
     private static let taskPrefix = (Bundle.main.bundleIdentifier ?? "com.wsw.dsh-ios") + ".task"
     /// How long the audio outlasts the work: a group's members answer one after another, a
