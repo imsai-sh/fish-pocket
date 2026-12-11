@@ -2291,8 +2291,8 @@ struct SplitSidebar: Equatable {
     }
 }
 
-/// The room for the workbench beside a conversation in a split view: one rule for the 会话 tab,
-/// the Bot tab and the split view of an iPad before iOS 18, worked out from what the split view
+/// The room for the workbench beside a conversation in a split view: one rule for the 会话 tab
+/// and the Bot tab, worked out from what the split view
 /// itself is given and its list takes, not from the window. The window's width says nothing of the
 /// tab bar's sidebar, a column of its own from iPadOS 26 on in landscape (iPad Pro 11, landscape:
 /// 1210 pt, of which the conversation and the workbench had 610 beside the list, and iOS 26's

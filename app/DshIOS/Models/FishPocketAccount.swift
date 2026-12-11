@@ -652,7 +652,7 @@ final class FishPocketAccount {
     private(set) var shopEntry = UserDefaults.standard.bool(forKey: FishPocketAccount.shopEntryKey)
     private static let shopEntryKey = "fishPocketShopEntry"
 
-    /// Whether 操控手机 (iCTRL) has its row on the 探索 tab and in the iPad sidebar before iOS 18. The
+    /// Whether 操控手机 (iCTRL) has its row on the 探索 tab and in the iPhone's drawer. The
     /// service decides (`phoneControl` in `GET /v1/app/options`); shown unless it says no, so builds
     /// without the service, older services and the first launch before the answer keep the row.
     private(set) var phoneControlEntry = UserDefaults.standard.object(forKey: FishPocketAccount.phoneControlEntryKey) as? Bool ?? true

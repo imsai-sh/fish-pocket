@@ -5,7 +5,7 @@ description: Make or change an app for Mini Apps - a small tool or game the user
 
 # Mini apps
 
-The user can keep small web apps in this iOS app: tools, trackers, games. Each one is a folder under `~/apps`. The app lists them under Mini Apps, a row near the top of its Explore tab (a Mini Apps row in the sidebar on an iPad before iOS 18), opens each full screen in a web view of its own, and lets the user put it on the home screen. Opening one does not start you or the engine: it is plain front-end code running in WebKit. Through the SDK (`window.fishpocket`) it can keep data you can read and change, send you messages, and use some of the phone's capabilities.
+The user can keep small web apps in this iOS app: tools, trackers, games. Each one is a folder under `~/apps`. The app lists them under Mini Apps, a row near the top of its Explore tab, opens each full screen in a web view of its own, and lets the user put it on the home screen. Opening one does not start you or the engine: it is plain front-end code running in WebKit. Through the SDK (`window.fishpocket`) it can keep data you can read and change, send you messages, and use some of the phone's capabilities.
 
 ## Where and what
 
@@ -107,7 +107,7 @@ Mention once that it is under Mini Apps at the top of the app's Explore tab and 
 
 ## Pin it to the tab bar
 
-`mini-app pin <id>` puts the app on the app's tab bar, a tap away from anywhere (on an iPad before iOS 18, a row of the sidebar). One is pinned at a time. Pin when the user asks for it; after making an app they will open every day, offer it in one sentence and pin it once they agree. When another app is pinned, the command changes nothing and names it: ask the user before `mini-app pin <id> --replace`. `mini-app pinned` says which one is, `mini-app unpin` takes it off. The user can do the same from the pin at the top left of an open app, or its ··· menu.
+`mini-app pin <id>` puts the app on the app's tab bar, a tap away from anywhere. One is pinned at a time. Pin when the user asks for it; after making an app they will open every day, offer it in one sentence and pin it once they agree. When another app is pinned, the command changes nothing and names it: ask the user before `mini-app pin <id> --replace`. `mini-app pinned` says which one is, `mini-app unpin` takes it off. The user can do the same from the pin at the top left of an open app, or its ··· menu.
 
 ## Changing an app
 
