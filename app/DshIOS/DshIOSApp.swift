@@ -51,6 +51,9 @@ struct DshIOSApp: App {
 /// A `fishpocket://` (or old `dsh://`) link a window received; the token tells a repeat of the same link apart.
 struct LinkRequest: Equatable {
     let link: DshLink
+    /// Files for the composer a `new` link opens, from inside the app (a link from outside has none):
+    /// a chat that hands the user's request over to Agent mode (`AgentHandoffCard`).
+    var files: SharedFiles? = nil
     let token = UUID()
 }
 

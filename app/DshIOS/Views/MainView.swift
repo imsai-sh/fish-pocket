@@ -205,9 +205,14 @@ struct MainView: View {
         workspace.id == app.botTeam.teamWorkspaceId || workspace.path.hasSuffix("/.dsh/bot/workspace")
     }
 
-    /// The workspace a session shown here belongs to becomes the current one; the Bot team's never does.
+    /// The workspace a session shown here belongs to becomes the current one; the Bot team's and
+    /// the chat mode's (`ChatWorkspace`) never do: 新会话 opens where the user works.
     private func remember(workspaceOf id: String) {
-        if let owner = app.workspace(of: id), !isTeamWorkspace(owner) { workspaceId = owner.id }
+        if let owner = app.workspace(of: id), !isTeamWorkspace(owner) { makeCurrent(owner) }
+    }
+
+    private func makeCurrent(_ workspace: Workspace) {
+        if !ChatWorkspace.isIt(workspace) { workspaceId = workspace.id }
     }
 
     /// A button of the support dialog: the ask is answered for good.
@@ -335,7 +340,7 @@ struct MainView: View {
         .onChange(of: link?.token, initial: true) {
             guard let request = link else { return }
             link = nil
-            Task { await follow(request.link) }
+            Task { await follow(request.link, files: request.files) }
         }
         .onChange(of: workspaceId) { WidgetSnapshotWriter.shared.refresh() }
         .onAppear { settledWidth = sizeClass }
@@ -547,9 +552,12 @@ struct MainView: View {
                 // waits for the workspaces, not dropped.
                 guard await engineReady() else { return }
                 let target = request.workspaceId.flatMap { id in app.workspaces.first { $0.id == id } } ?? workspace
-                guard let target else { return }
-                workspaceId = target.id
-                await startConversation(in: target, mark: mark, agentPreset: request.agentPreset, draft: request.draft, prompt: request.prompt)
+                guard let target else {
+                    request.carried?.discard()
+                    return
+                }
+                makeCurrent(target)
+                await startConversation(in: target, mark: mark, agentPreset: request.agentPreset, draft: request.draft, prompt: request.prompt, carried: request.carried)
             }
         }
         .onChange(of: app.credentialRequest?.token) { _, token in
@@ -1206,7 +1214,7 @@ struct MainView: View {
             // On the tab bar the Bot pages are a tab of their own: the 会话 tab still shows it.
             selectionShown: usesTabs || (!storeOpen && !botOpen),
             select: { id in storeOpen = false; botOpen = false; selection = id; if usesTabs { showInTabs(id) }; setDrawer(false) },
-            newConversation: { workspace in storeOpen = false; botOpen = false; workspaceId = workspace.id; newConversation(in: workspace); setDrawer(false) },
+            newConversation: { workspace in storeOpen = false; botOpen = false; makeCurrent(workspace); newConversation(in: workspace); setDrawer(false) },
             openSettings: { sheet = .settings },
             openSchedules: { sheet = .schedules },
             openCordis: { sheet = .cordis },
@@ -1563,7 +1571,7 @@ struct MainView: View {
 
     /// `fishpocket://session/<id>` opens the session; `fishpocket://new` a new conversation with the keyboard up,
     /// once the workspaces are known and the launch's own blank conversation is in place.
-    private func follow(_ link: DshLink) async {
+    private func follow(_ link: DshLink, files: SharedFiles? = nil) async {
         // Taken already (by another window, or found waiting as the app came to the front): nothing to do.
         var shared: ShareInbox.Taken?
         if case .share(let id) = link {
@@ -1586,10 +1594,13 @@ struct MainView: View {
             selection = id
             if usesTabs { showInTabs(id) }
         case .new(let workspaceId, let preset, let draft):
-            guard await engineReady() else { return }
+            guard await engineReady() else {
+                if let files { try? FileManager.default.removeItem(at: files.folder) }
+                return
+            }
             let target = workspaceId.flatMap { id in app.workspaces.first { $0.id == id } } ?? workspace
-            if let target { self.workspaceId = target.id }
-            newConversation(in: target, agentPreset: preset, draft: draft, focus: true)
+            if let target { makeCurrent(target) }
+            newConversation(in: target, agentPreset: preset, draft: draft, files: files, focus: true)
         case .share:
             if let shared { await receive(shared) }
         case .app(let id):
@@ -1720,19 +1731,23 @@ struct MainView: View {
     }
 
     /// `mark`: the navigation this conversation is for (`beginNavigation`).
-    private func startConversation(in workspace: Workspace, mark: Int, agentPreset: String? = nil, draft: String? = nil, files: SharedFiles? = nil, prompt: String? = nil, focus: Bool = false, quietly: Bool = false, fillsSplit: Bool = false) async {
+    private func startConversation(in workspace: Workspace, mark: Int, agentPreset: String? = nil, draft: String? = nil, files: SharedFiles? = nil, prompt: String? = nil, carried: ComposerModel.CarriedDraft? = nil, focus: Bool = false, quietly: Bool = false, fillsSplit: Bool = false) async {
         do {
             // A second ask for the same workspace and preset while one is out joins it
             // (`createSession`): both get the same conversation, and the newer one shows it.
-            let id = try await app.createSession(in: workspace, agentPreset: agentPreset)
+            // One not asked for a preset opens on the mode picked last (`ChatModeSwitch`).
+            let preset = agentPreset ?? (ChatModeSwitch.remembersChat ? AgentPresetCatalog.chat : nil)
+            let id = try await app.createSession(in: workspace, agentPreset: preset)
             // Gone somewhere else meanwhile, or a newer new conversation asked for: that stands.
             // The session is made all the same (blank, out of the list), and the next 新会话
             // there hands it back.
             guard navigationMark == mark || selection == id else {
                 if let files { try? FileManager.default.removeItem(at: files.folder) }
+                carried?.discard()
                 return
             }
             if let draft { app.pendingDrafts[id] = draft }
+            if let carried { app.pendingCarried[id] = carried }
             if let files { app.pendingFiles[id] = files }
             if let prompt { app.pendingPrompts[id] = prompt }
             if focus { app.pendingFocus.insert(id) }
@@ -1748,6 +1763,7 @@ struct MainView: View {
         }
         catch {
             if let files { try? FileManager.default.removeItem(at: files.folder) }
+            carried?.discard()
             // Somewhere else by now, or a newer one asked for: this one is no longer what they want.
             guard navigationMark == mark, !quietly else { return }
             app.showToast(String(localized: "新建会话失败：\(error.localizedDescription)"), tone: .warning, duration: 6)
