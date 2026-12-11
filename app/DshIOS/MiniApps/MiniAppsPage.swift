@@ -21,13 +21,12 @@ struct MiniAppsPage: View {
     /// The page's width (the grid's columns and spacing follow from it) and the height it shows
     /// between its bars (the note goes to the foot of that).
     @State private var page: CGSize = .zero
-    @Environment(\.scenePhase) private var scenePhase
     /// An iPad or an open Duo: bigger icons, as on its home screen.
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let examples = MiniAppExamples.ids
-        let mine = store.apps.filter { !examples.contains($0.id) }
+        let mine = store.mine
         let samples = store.apps.filter { examples.contains($0.id) }
         let grid = IconGrid(width: page.width, wide: sizeClass == .regular)
         ScrollView {
@@ -82,8 +81,7 @@ struct MiniAppsPage: View {
         .conversationDock { MiniAppRequestBar(first: mine.isEmpty) }
         .navigationTitle(Self.tabTitle)
         .toolbarTitleDisplayMode(.inline)
-        .onAppear { store.refresh() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { store.refresh() } }
+        .onAppear { store.loadIfNeeded() }
         .sheet(item: $addingToHome) { AddToHomeScreenSheet(target: $0) }
         .sheet(item: $details) { details in
             NavigationStack {
@@ -115,7 +113,7 @@ struct MiniAppsPage: View {
         }
     }
 
-    /// The page's title, and its row on 探索 and in the iPad's sidebar before iOS 18.
+    /// The page's title, and its row on 探索.
     static var tabTitle: String {
         String(localized: "tab.apps", defaultValue: "Mini Apps", comment: "Tab and page title: the small tools and games the user had the agent make")
     }

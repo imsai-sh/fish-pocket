@@ -416,7 +416,7 @@ enum VoiceMessageError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noVoice: String(localized: "还没有可用的语音合成，到「探索 → 模型设置 → 朗读和语音消息」（iOS 17 的 iPad 上在侧边栏）看看怎么设置")
+        case .noVoice: String(localized: "还没有可用的语音合成，到「探索 → 模型设置 → 朗读和语音消息」看看怎么设置")
         case .empty: String(localized: "没有合成出声音")
         }
     }
