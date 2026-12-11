@@ -90,6 +90,9 @@ final class VoiceMessageSync {
             "guidance": .string(settings.guidance),
             "bots": .array(bots.sorted().map(JSON.string)),
             "groups": .array(groups.sorted().map(JSON.string)),
+            // The engine asks DS Bot for each Bot's current part by these, so a part the
+            // lists above do not have yet is already a Bot chat on its first request.
+            "botIds": .array(app.botTeam.bots.map(\.id).filter { !$0.isEmpty }.sorted().map(JSON.string)),
         ]
     }
 }
