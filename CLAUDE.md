@@ -135,7 +135,7 @@ Debug 构建共用一份编译缓存（`app/project.yml` 的 `configs: Debug`）
 
 - DSH 随包带升级指南，`engine/node_modules/@deepseek-ai/dsh/docs/upgrade-guide/`，每个版本一个目录。从旧版本到新版本之间的每一条都对一遍：配置行改名的对 `engine/ios.patch.yml`，设置字段改名的对原生设置页，接口改形的对 Swift 调用点。
 - **官方网页版这段版本之间新暴露给用户的功能，原生要逐项对齐，这是升级的一部分，不是事后的遗留。**对比两版 `dsh-web-app/cordis.patch.yml` 默认启用的 `client-ui` 包、各包界面文案（`locale/` 或 `src/client/locales.ts`）的增删，列出新增和改动的功能，再对着 `docs/webui/parity.md` 逐项做。指南的分节不能直接当作这次的变更范围，有些条目旧版本里已经有了，要拿旧版的包核对。项目已定不移植的整块（变更请求与工作树、共享会话、桌面专属）除外。
-- ds-bot 没有指南，只能对两版源码：原生调用的每个接口（`BotModel.call` 的调用点）返回的形状，以及它新增的默认开启的行为（`config.<名字> !== false` 这类开关）。新行为要不要在 iOS 上开，在 `ios.patch.yml` 的 `bot` 配置里定。Bot 和群聊做不做某个功能以它的网页版为准：它有的原生做，它拿掉或挪走的原生跟着拿掉或挪走，不按旧版行为补回去（它的网页端打包在 `client.js`，按 `// src/client/<文件>` 的注释定位，只读来确认有没有、在哪）。
+- ds-bot 没有指南，只能对两版源码：原生调用的每个接口（`BotModel.call` 的调用点）返回的形状，以及它新增的默认开启的行为（`config.<名字> !== false` 这类开关）。新行为要不要在 iOS 上开，在 `engine/plugins/ios-host/bot-config.mjs` 里定：它在用户的配置之上补 App 的默认值、强制关掉几项开关。不要在 `ios.patch.yml` 的 `bot` 那条里写 `config`，补丁会整段盖掉用户在 profile 里写的 DS Bot 设置（#497）。Bot 和群聊做不做某个功能以它的网页版为准：它有的原生做，它拿掉或挪走的原生跟着拿掉或挪走，不按旧版行为补回去（它的网页端打包在 `client.js`，按 `// src/client/<文件>` 的注释定位，只读来确认有没有、在哪）。
 
 然后按顺序：
 
@@ -548,6 +548,13 @@ App 不内置图片，设置页里「微信交流群」一行是个链接，在�
 - 显不显示由 Fish Pocket 服务决定：`GET /v1/app/options` 返回 `{shop}`，App 在探索页出现和回到前台时读一次，记在 UserDefaults 里（`FishPocketAccount.shopEntry`）。不带服务地址的构建永远不显示。
 - 另外只在简体中文界面显示（`AppLinks.shopsHere`），所以这一行的文案用 `Text(verbatim:)` 直接写中文，不进 `Localizable.xcstrings`。
 - 卖什么、在哪些平台开店都写在官网页面上，改了不用发版。官网的 `/shop/` 路径不能改，已经装好的 App 都写死了它。
+
+## 操控手机的入口：服务端开关
+
+「探索」页「扩展智能体」里的「操控手机」（iCTRL，`PhoneControlView`）和侧边栏（iPhone 的抽屉、iOS 17 的 iPad 侧边栏）里那一行（`DrawerView.phoneControlRow`），显不显示由 Fish Pocket 服务决定：`GET /v1/app/options` 的 `phoneControl`，App 在探索页、侧边栏出现和回到前台时读一次，记在 UserDefaults 里（`FishPocketAccount.phoneControlEntry`）。和实物小店相反，它默认显示：没有这个字段（老服务端）、不带服务地址的构建、第一次打开还没读到时都显示，只有服务端明确给 `false` 才藏。
+
+- 只藏入口，不动功能：Agent 照样能用 iCTRL 操控其他 App（`phone-control` 那份 skill 不变），`-dshOpen phonecontrol` 照样能打开这一页。
+- 以后再加别的入口通向这一页，同样看 `phoneControlEntry`。
 
 ## 服务端公告
 
