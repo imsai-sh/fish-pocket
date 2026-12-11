@@ -276,7 +276,12 @@ final class FishPocketAccount {
     /// Ask for a code; returns when another may be requested.
     func sendPhoneCode(_ phone: String) async throws -> Date {
         guard let http else { throw FishPocketError(status: 0, code: "unavailable", message: "") }
-        let reply = try await http.send("POST", "v1/auth/phone/code", body: ["phone": .string(phone)])
+        let proof = await DeviceProof.value(http: http, scope: .login, phone: phone)
+        let reply = try await http.send(
+            "POST", "v1/auth/phone/code",
+            body: ["phone": .string(phone)],
+            headers: proof.map { [DeviceProof.header: $0] } ?? [:]
+        )
         return reply["resendAt"].double.map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date().addingTimeInterval(60)
     }
 
@@ -387,7 +392,12 @@ final class FishPocketAccount {
 
     /// Ask for a code to bind `phone` (E.164) to this account; returns when another may be requested.
     func sendBindCode(_ phone: String) async throws -> Date {
-        let reply = try await authorized("POST", "v1/me/phone/code", body: ["phone": .string(phone)])
+        var proof: String?
+        if let http { proof = await DeviceProof.value(http: http, scope: .bind, phone: phone) }
+        let reply = try await authorized(
+            "POST", "v1/me/phone/code",
+            headers: proof.map { [DeviceProof.header: $0] } ?? [:]
+        ) { ["phone": .string(phone)] }
         return reply["resendAt"].double.map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date().addingTimeInterval(60)
     }
 
@@ -563,14 +573,20 @@ final class FishPocketAccount {
 
     /// `body` is built for each attempt, after any renewal.
     @discardableResult
-    private func authorized(_ method: String, _ path: String, query: [URLQueryItem] = [], body: () -> JSON?) async throws -> JSON {
+    private func authorized(
+        _ method: String,
+        _ path: String,
+        query: [URLQueryItem] = [],
+        headers: [String: String] = [:],
+        body: () -> JSON?
+    ) async throws -> JSON {
         guard let http else { throw FishPocketError(status: 0, code: "unavailable", message: "") }
         let session = FishPocketKeychain.read(Stored.session)
         do {
-            return try await http.send(method, path, query: query, body: body(), bearer: session)
+            return try await http.send(method, path, query: query, body: body(), bearer: session, headers: headers)
         } catch let error as FishPocketError where error.status == 401 {
             guard let renewed = await renewSession() else { throw error }
-            return try await http.send(method, path, query: query, body: body(), bearer: renewed)
+            return try await http.send(method, path, query: query, body: body(), bearer: renewed, headers: headers)
         } catch let error as FishPocketError where error.code == "account_deleted" {
             // Deleted on another device: nothing here can work any more.
             await signedOutRemotely()
