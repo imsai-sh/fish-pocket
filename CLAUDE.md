@@ -135,7 +135,7 @@ Debug 构建共用一份编译缓存（`app/project.yml` 的 `configs: Debug`）
 
 - DSH 随包带升级指南，`engine/node_modules/@deepseek-ai/dsh/docs/upgrade-guide/`，每个版本一个目录。从旧版本到新版本之间的每一条都对一遍：配置行改名的对 `engine/ios.patch.yml`，设置字段改名的对原生设置页，接口改形的对 Swift 调用点。
 - **官方网页版这段版本之间新暴露给用户的功能，原生要逐项对齐，这是升级的一部分，不是事后的遗留。**对比两版 `dsh-web-app/cordis.patch.yml` 默认启用的 `client-ui` 包、各包界面文案（`locale/` 或 `src/client/locales.ts`）的增删，列出新增和改动的功能，再对着 `docs/webui/parity.md` 逐项做。指南的分节不能直接当作这次的变更范围，有些条目旧版本里已经有了，要拿旧版的包核对。项目已定不移植的整块（变更请求与工作树、共享会话、桌面专属）除外。
-- ds-bot 没有指南，只能对两版源码：原生调用的每个接口（`BotModel.call` 的调用点）返回的形状，以及它新增的默认开启的行为（`config.<名字> !== false` 这类开关）。新行为要不要在 iOS 上开，在 `ios.patch.yml` 的 `bot` 配置里定。Bot 和群聊做不做某个功能以它的网页版为准：它有的原生做，它拿掉或挪走的原生跟着拿掉或挪走，不按旧版行为补回去（它的网页端打包在 `client.js`，按 `// src/client/<文件>` 的注释定位，只读来确认有没有、在哪）。
+- ds-bot 没有指南，只能对两版源码：原生调用的每个接口（`BotModel.call` 的调用点）返回的形状，以及它新增的默认开启的行为（`config.<名字> !== false` 这类开关）。新行为要不要在 iOS 上开，在 `engine/plugins/ios-host/bot-config.mjs` 里定：它在用户的配置之上补 App 的默认值、强制关掉几项开关。不要在 `ios.patch.yml` 的 `bot` 那条里写 `config`，补丁会整段盖掉用户在 profile 里写的 DS Bot 设置（#497）。Bot 和群聊做不做某个功能以它的网页版为准：它有的原生做，它拿掉或挪走的原生跟着拿掉或挪走，不按旧版行为补回去（它的网页端打包在 `client.js`，按 `// src/client/<文件>` 的注释定位，只读来确认有没有、在哪）。
 
 然后按顺序：
 
@@ -403,7 +403,9 @@ Bot 没有照片时显示的角色是 App 自己画的，形状和动作都写�
 AI 可以像微信那样回一条语音：对话里是一个语音气泡，点了才念。引擎不出声音，插件 `engine/plugins/ios-voice-message` 只提供 `send_voice_message` 工具（参数是要念的文字，发完这一轮就结束）；App 把这个工具调用画成气泡（`VoiceMessageBubble`），点的时候合成、播放（`Models/VoiceMessages.swift`）。
 
 - **在哪能发由用户定，什么时候发由 AI 定**：探索 → 模型设置 → 朗读和语音消息（和朗读同一页，在朗读的设置下面），会话和 Bot 聊天各一个开关，Bot 默认开、会话默认关（会话里多是干活）。下面那段「什么时候发」是给 AI 的规则，用户可以改，默认写的是闲聊时偶尔发、干活不发、用户要就发。App 连上引擎、开关或规则变了、Bot 列表变了、合成服务变了时，把这些发给插件，插件存在 `$DSH_IOS_DATA/voice-message.json`，引擎重启后照旧。开关关着的地方工具根本不出现，模型看不到；开着的地方它在整个会话里一直在（见「模型上下文」）。
-- **永远不发的地方**：群聊（成员的话从 ds-bot 的群聊账本读，工具调用不在里面）、子智能体，以及没有可用合成服务时，这几处工具不出现。语音通话中、IM 渠道（微信、Telegram 等）发来的消息开的那一轮（ds-bot 只往回转文字），工具照样在列表里，调用时拒绝并让模型改用文字：这两个条件每轮都可能变，让工具跟着出现、消失会打断缓存。
+- **永远不发的地方**：群聊（成员的话从 ds-bot 的群聊账本读，工具调用不在里面）、子智能体、Bot 的后台任务（它的话交回 Bot，不直接给用户），以及没有可用合成服务时，这几处工具不出现。
+- **哪些会话是 Bot 私聊、哪些是群聊，不能只等 App 的名单**：DS Bot 换新一段（聊太长、改了 Agent 预设或工作文件夹等）会换会话 id，App 要过一轮左右才把新 id 列进名单，新一段的第一次请求就会和后面的工具列表不一样，断一次缓存。所以名单里还没有的会话，插件当场问 DS Bot：Bot 的当前私聊用 DS Bot 的 `dsBotRoster` 按 Bot id 查（App 发来 `botIds`），群成员、群的中转会话和后台任务看 DS Bot 只挂在它自己会话上的工具（`list_bots`、`group_relay`），一律不给（`engine/plugins/ios-voice-message`）。升级 DS Bot 后 `test/ios-voice-message.test.mjs` 报错，就先看它现在怎么标自己的会话。
+- 语音通话中、IM 渠道（微信、Telegram 等）发来的消息开的那一轮（ds-bot 只往回转文字），工具照样在列表里，调用时拒绝并让模型改用文字：这两个条件每轮都可能变，让工具跟着出现、消失会打断缓存。
 - **合成和朗读用同一家**：用户在「朗读和语音消息」页选的服务（`VoicePreferences.readingSource`，`SynthesisVoice.chosen` 直接取 `reading`），同一个 Bot 念回复和发语音是同一个声音。火山用通话的声音，接入方式（自己的 Key 或 Fish Pocket 账号）和通话共用；DeepSeek 用朗读的声音。选的那家没接好就算没有可用合成服务，不改用另一家；一家失败就报错，不换另一家重念：同一个对话里声音突然变了很割裂。
 - **声音跟着 Bot 和会话走**：用的是这个 Bot 或会话在「声音」页里单独选的通话声音（火山）或朗读声音（DeepSeek），没选才用全局的（`VoiceChoices`）。缓存按声音区分，改了声音会重新合成。
 - **边合成边播**：第一次点时一边合成一边播放，播完存成缓存里的 WAV，再点立刻播；秒数在合成完之前按字数估。试过「语音到达时先合成好再出气泡」，等得太久，用户不要。
@@ -541,6 +543,13 @@ App 不内置图片，设置页里「微信交流群」一行是个链接，在�
 - 显不显示由 Fish Pocket 服务决定：`GET /v1/app/options` 返回 `{shop}`，App 在探索页出现和回到前台时读一次，记在 UserDefaults 里（`FishPocketAccount.shopEntry`）。不带服务地址的构建永远不显示。
 - 另外只在简体中文界面显示（`AppLinks.shopsHere`），所以这一行的文案用 `Text(verbatim:)` 直接写中文，不进 `Localizable.xcstrings`。
 - 卖什么、在哪些平台开店都写在官网页面上，改了不用发版。官网的 `/shop/` 路径不能改，已经装好的 App 都写死了它。
+
+## 操控手机的入口：服务端开关
+
+「探索」页「扩展智能体」里的「操控手机」（iCTRL，`PhoneControlView`）和 iOS 17 的 iPad 侧边栏那一行（`DrawerView.phoneControlRow`），显不显示由 Fish Pocket 服务决定：`GET /v1/app/options` 的 `phoneControl`，App 在探索页、iOS 17 iPad 的侧边栏出现和回到前台时读一次，记在 UserDefaults 里（`FishPocketAccount.phoneControlEntry`）。和实物小店相反，它默认显示：没有这个字段（老服务端）、不带服务地址的构建、第一次打开还没读到时都显示，只有服务端明确给 `false` 才藏。
+
+- 只藏入口，不动功能：Agent 照样能用 iCTRL 操控其他 App（`phone-control` 那份 skill 不变），`-dshOpen phonecontrol` 照样能打开这一页。
+- 以后再加别的入口通向这一页，同样看 `phoneControlEntry`。
 
 ## 服务端公告
 
