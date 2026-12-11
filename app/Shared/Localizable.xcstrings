@@ -1,6 +1,142 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "登录 Fish Pocket 或 DeepSeek 账号，就能开始对话。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Fish Pocket or DeepSeek account to start chatting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en tu cuenta de Fish Pocket o de DeepSeek para empezar a chatear."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket または DeepSeek アカウントにサインインすると、会話を始められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 또는 DeepSeek 계정에 로그인하면 대화를 시작할 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 Fish Pocket 或 DeepSeek 帳號，就能開始對話。"
+          }
+        }
+      }
+    },
+    "登录 DeepSeek 账号，就能开始对话。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your DeepSeek account to start chatting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en tu cuenta de DeepSeek para empezar a chatear."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek アカウントにサインインすると、会話を始められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek 계정에 로그인하면 대화를 시작할 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 DeepSeek 帳號，就能開始對話。"
+          }
+        }
+      }
+    },
+    "还没有可用的模型。登录 Fish Pocket 或 DeepSeek 账号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No model is available yet. Sign in to your Fish Pocket or DeepSeek account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ningún modelo disponible. Inicia sesión en tu cuenta de Fish Pocket o de DeepSeek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用できるモデルがまだありません。Fish Pocket または DeepSeek アカウントにサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 사용할 수 있는 모델이 없어요. Fish Pocket 또는 DeepSeek 계정에 로그인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有可用的模型。登入 Fish Pocket 或 DeepSeek 帳號。"
+          }
+        }
+      }
+    },
+    "还没有可用的模型。登录 DeepSeek 账号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No model is available yet. Sign in to your DeepSeek account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ningún modelo disponible. Inicia sesión en tu cuenta de DeepSeek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用できるモデルがまだありません。DeepSeek アカウントにサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 사용할 수 있는 모델이 없어요. DeepSeek 계정에 로그인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有可用的模型。登入 DeepSeek 帳號。"
+          }
+        }
+      }
+    },
     "会话列表打不开" : {
       "localizations" : {
         "en" : {
@@ -650,6 +786,7 @@
       }
     },
     "已有 DeepSeek 开放平台的 API Key，填进来直接用。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1062,6 +1199,7 @@
       }
     },
     "添加 DeepSeek API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1164,6 +1302,7 @@
       }
     },
     "登录 DeepSeek 或 Fish Pocket 账号，或者添加 DeepSeek API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1232,6 +1371,7 @@
       }
     },
     "登录 DeepSeek 账号，或添加一个 DeepSeek API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1995,6 +2135,7 @@
       }
     },
     "还没有可用的模型。登录 DeepSeek 或 Fish Pocket 账号，或者添加 DeepSeek API Key。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2029,6 +2170,7 @@
       }
     },
     "还没有可用的模型。登录 DeepSeek 账号，或者添加 DeepSeek API Key。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -102919,6 +103061,7 @@
       }
     },
     "添加 API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -105688,6 +105831,7 @@
       }
     },
     "登录 DeepSeek 账号，或添加一个 API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -132438,6 +132582,7 @@
       }
     },
     "需要先登录或添加 API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -146067,6 +146212,7 @@
       }
     },
     "登录 DeepSeek 或 Fish Pocket 账号，或者添加 API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
