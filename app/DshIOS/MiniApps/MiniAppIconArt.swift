@@ -496,8 +496,14 @@ final class MiniAppIconWork {
               MiniAppIconBook.shared.needsAsking(source.hash), !asked.contains(source.hash),
               let picture = sheet(source) else { return false }
         asked.insert(source.hash)
-        let usable = await AvatarCheck.shared.verdict(picture, kind: .miniapp, scene: .miniAppIcon)
-        MiniAppIconBook.shared.record(source.hash, usable: usable)
+        switch await AvatarCheck.shared.decide(picture, kind: .miniapp, scene: .miniAppIcon) {
+        case .usable(let usable): MiniAppIconBook.shared.record(source.hash, usable: usable)
+        case .unknown: MiniAppIconBook.shared.record(source.hash, usable: nil)
+        case .tooMany:
+            // No verdict: it keeps waiting, and is asked about again at the next look.
+            asked.remove(source.hash)
+            return false
+        }
         return true
     }
 
