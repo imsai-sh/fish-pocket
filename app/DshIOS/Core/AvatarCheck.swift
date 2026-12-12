@@ -1,7 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Whether a photo can be a Bot's or a group's picture, as the Fish Pocket service says
+/// Whether a photo can be a Bot's or a group's picture, or a drawing a Mini App's icon (`miniapp`,
+/// `MiniAppIconWork`), as the Fish Pocket service says
 /// (`POST /v1/avatars/check` with `{kind, image, scene}`, answered `200 {ok}`; `scene` as for texts,
 /// `ReviewScene`). Only the mainland edition
 /// asks, once the user is signed in (`FishPocketGate`).
@@ -13,7 +14,7 @@ import Foundation
 /// costs it nothing, and a review switched on there holds at once. The answers are also kept on this
 /// device, by a hash of the kind and the picture, for when the service cannot be asked.
 actor AvatarCheck {
-    enum Kind: String, Sendable { case bot, group }
+    enum Kind: String, Sendable { case bot, group, miniapp }
 
     /// What asking the service came to.
     enum Answer: Sendable, Equatable {
@@ -44,6 +45,16 @@ actor AvatarCheck {
         guard !picture.isEmpty else { return true }
         let key = Self.key(picture, kind: kind)
         guard case .usable(let usable) = await ask(kind, picture, scene) else { return known[key] ?? true }
+        remember(key, usable)
+        return usable
+    }
+
+    /// What the service said of a picture, kept: nil when it could not be asked (no answer, an
+    /// error) and was not asked before, which the caller lets through and asks again later.
+    func verdict(_ picture: String, kind: Kind, scene: ReviewScene) async -> Bool? {
+        guard !picture.isEmpty else { return true }
+        let key = Self.key(picture, kind: kind)
+        guard case .usable(let usable) = await ask(kind, picture, scene) else { return known[key] }
         remember(key, usable)
         return usable
     }

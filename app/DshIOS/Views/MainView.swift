@@ -250,7 +250,10 @@ struct MainView: View {
         }
         // The drawer's button on each tab's first page, where the drawer is (`TabDrawerButton`).
         .environment(\.tabDrawer, tabDrawerOn ? tabDrawer : nil)
-        .onAppear { tabDrawer.open = { setDrawer(true) } }
+        .onAppear {
+            tabDrawer.open = { setDrawer(true) }
+            MiniAppPresenter.model = app
+        }
         .onChange(of: tabDrawerOn) { _, on in if !on { drawerOpen = false } }
     }
 
@@ -1079,7 +1082,7 @@ struct MainView: View {
                 Tab(value: HomeTab.pinned) {
                     pinnedApp(app)
                 } label: {
-                    tabLabel(Text(app.name), "fp.miniapp", custom: true)
+                    pinnedTabLabel(app)
                 }
             }
         }
@@ -1120,7 +1123,7 @@ struct MainView: View {
                 .tag(HomeTab.explore)
             if let app = pin.app {
                 pinnedApp(app)
-                    .tabItem { tabLabel(Text(app.name), "fp.miniapp", custom: true) }
+                    .tabItem { pinnedTabLabel(app) }
                     .tag(HomeTab.pinned)
             }
         }
@@ -1230,6 +1233,22 @@ struct MainView: View {
         } else {
             Label { title } icon: { icon }
                 .environment(\.symbolVariants, .none)
+        }
+    }
+
+    /// The pinned Mini App's tab: the mark its icon draws for the tab bar, as chosen or not
+    /// (`MiniAppTabArt`; light and dark the tab bar picks itself), else the one mark for every app.
+    @ViewBuilder
+    private func pinnedTabLabel(_ app: MiniApp) -> some View {
+        if let picture = app.tabArt?.image(selected: tab == .pinned) {
+            let icon = Image(uiImage: picture)
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                icon.accessibilityLabel(Text(app.name))
+            } else {
+                Label { Text(app.name) } icon: { icon }
+            }
+        } else {
+            tabLabel(Text(app.name), "fp.miniapp", custom: true)
         }
     }
 
