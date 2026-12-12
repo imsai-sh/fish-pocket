@@ -473,6 +473,7 @@ App 的主色（`AccentColor`）是墨色：浅色模式近黑，深色模式近
 - 侧边栏这一处只在接了键盘或触控板、焦点进了侧边栏时出现，iPadOS 18、26、27 都有，深浅两种外观都有。模拟器给不出这个焦点，平时自测看不到，要在接键盘的 iPad 上按方向键看。侧边栏的行在状态变化时不会再问代理，所以只能设和状态无关的颜色转换。
 - **iOS 26 玻璃 Tab 栏上的选中项**（`MainView.swift` 的 `TabBarInkTint`）：玻璃上的东西跟着下面页面的明暗走，不跟 App 的外观。深色模式下面是白底页面（固定的白底 Mini App、滚到 Tab 栏下的浅色图片）时玻璃变浅、未选中项变黑，选中项却用 tint 画，而 SwiftUI 给 Tab 视图的是按 App 外观解析好的主色（设在包着 Tab 控制器的那层宿主视图上），深色模式的近白落在浅玻璃上看不见；浅色模式下面是黑底页面同理。iPhone 底部的 Tab 栏和 iPad 顶部的浮动 Tab 栏（私有的 `_UIFloatingTabBar`，不是 `tabBar`）都有。做法是把 Tab 控制器的 view 和 `tabBar` 的 tint 换回资源目录里带深浅两种的主色，它在玻璃已经翻过来的外观里解析；有人再把它设成解析好的墨色时（切换深浅色时会）再换回来。只换墨色，别的 tint 不动；在 App 自己的外观里解析出来还是原来那个墨色。iOS 27 的玻璃反差大时变成中灰、外观不翻，选中项本来看得清；iOS 17、18 的 Tab 栏是实底。改 Tab 栏时在 iOS 26 的 iPhone 和 iPad 上看一眼：深色模式固定一个白底 Mini App、浅色模式固定一个黑底 Mini App，选中那个 Tab。
 - 会踩到的：`.borderedProminent`、`UIButton.Configuration.filled()`（主色底白字），弹窗的首选按钮（`preferredAction`，SwiftUI 里是 `.keyboardShortcut(.defaultAction)`）。现在用到的几处都自己给了底色和字色，以后新用照 `CapsuleButtonStyle` 自己指定，弹窗不设首选按钮。
+- **iOS 26 以前，窗口不跟 Info.plist 里的主色，是系统蓝。**SwiftUI 在没有 `.tint` 的地方退回窗口的颜色：`MainView` 的 `.inkTint()` 加在布局上，挂在它外面的弹出页（`page(of:)` 那些、「新功能」、充值、绑手机号）和从 UIKit 直接弹出的页面，✕ 和按钮原来都是蓝的。现在窗口自己是墨色（`UIWindow.takeInk`，主窗口在 `WindowAppearance` 里设，通话的两个窗口各自设），iOS 26 起 SwiftUI 自己取资源目录里的主色，窗口不动。以后新建 `UIWindow` 也调它；弹出页不用逐页补 `.tint`。
 
 新用一个系统控件，或者用到系统的选中、焦点样式时，深浅两种外观都看一眼选中、按下、焦点三种状态。
 
