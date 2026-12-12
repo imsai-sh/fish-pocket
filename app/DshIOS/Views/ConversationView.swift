@@ -309,7 +309,6 @@ struct ConversationView: View {
                 }
             }
         }
-        .background(Palette.background)
         .overlay { if blank { hero(model) } }
         // Above the composer: the transcript and the ✕ while the bar is held to talk.
         .overlay { VoiceHoldOverlay(voice: model.composer.voice) }
@@ -362,6 +361,7 @@ struct ConversationView: View {
             // in landscape. Cut at the sides only.
             .mask { Rectangle().padding(.vertical, -200) }
         }
+        .background(Palette.background.ignoresSafeArea(edges: .bottom))
         .overlayPreferenceValue(DeskPetObstacles.self) { obstacles in
             if presentedInteractionId(model) == nil {
                 DeskPetLayer(model: model, obstacles: obstacles, covered: inputSheetUp, room: deskPetRoom)

@@ -110,7 +110,6 @@ struct RemoteConversationView: View {
                 .animation(.snappy(duration: 0.18), value: atBottom)
             }
         }
-        .background(Palette.background)
         .overlay { placeholder(model) }
         .conversationDock {
             dock(model)
@@ -119,6 +118,7 @@ struct RemoteConversationView: View {
                 .padding(.bottom, 8)
                 .readableWidth()
         }
+        .background(Palette.background.ignoresSafeArea(edges: .bottom))
         .navigationTitle(model.meta?.displayTitle ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .conversationBar()
