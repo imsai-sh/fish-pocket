@@ -1,6 +1,190 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "登录后显示 Agent 画的图标" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In to Show the Agent's Icon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión para ver el icono del agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインするとエージェントが描いたアイコンを表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하면 에이전트가 그린 아이콘이 보여요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录后显示 Agent 画的图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入後顯示 Agent 畫的圖示"
+          }
+        }
+      }
+    },
+    "Agent 给 Mini App 画的图标要先经过 Fish Pocket 的内容审核，需要登录 Fish Pocket 账号。之前 Tab 栏显示默认图标。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icons the agent draws for mini apps go through Fish Pocket's content review first, so you need to sign in to a Fish Pocket account. Until then, the tab bar shows the default icon."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los iconos que el agente dibuja para las miniapps pasan primero por la revisión de contenido de Fish Pocket, así que necesitas iniciar sesión en una cuenta de Fish Pocket. Hasta entonces, la barra de pestañas muestra el icono predeterminado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがミニアプリ用に描いたアイコンは、先に Fish Pocket の内容審査を受けます。Fish Pocket アカウントへのサインインが必要です。それまではタブバーに標準のアイコンが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 미니 앱에 그린 아이콘은 먼저 Fish Pocket의 콘텐츠 심사를 거쳐요. Fish Pocket 계정에 로그인해야 해요. 그전까지 탭 막대에는 기본 아이콘이 보여요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 给 Mini App 画的图标要先经过 Fish Pocket 的内容审核，需要登录 Fish Pocket 账号。之前 Tab 栏显示默认图标。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 為 Mini App 畫的圖示要先經過 Fish Pocket 的內容審核，需要登入 Fish Pocket 帳號。在此之前，標籤列顯示預設圖示。"
+          }
+        }
+      }
+    },
+    "Agent 画的图标要登录 Fish Pocket 账号、通过内容审核后才显示，之前显示 emoji。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icons the agent draws show once you sign in to a Fish Pocket account and they pass content review. Until then, mini apps show their emoji."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los iconos que dibuja el agente aparecen cuando inicias sesión en una cuenta de Fish Pocket y pasan la revisión de contenido. Hasta entonces, las miniapps muestran su emoji."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントが描いたアイコンは、Fish Pocket アカウントにサインインして内容審査を通ると表示されます。それまでは絵文字が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 그린 아이콘은 Fish Pocket 계정에 로그인하고 콘텐츠 심사를 통과하면 보여요. 그전까지는 이모지가 보여요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 画的图标要登录 Fish Pocket 账号、通过内容审核后才显示，之前显示 emoji。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 畫的圖示要登入 Fish Pocket 帳號、通過內容審核後才會顯示，在此之前顯示 emoji。"
+          }
+        }
+      }
+    },
+    "%lld 个图标没有通过内容审核，显示为 emoji。" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld icon didn't pass content review, so its mini app shows the emoji."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld icons didn't pass content review, so their mini apps show the emoji."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld icono no pasó la revisión de contenido; su miniapp muestra el emoji."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld iconos no pasaron la revisión de contenido; sus miniapps muestran el emoji."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個のアイコンが内容審査を通らなかったため、絵文字で表示しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아이콘 %lld개가 콘텐츠 심사를 통과하지 못해 이모지로 보여요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个图标没有通过内容审核，显示为 emoji。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個圖示沒有通過內容審核，顯示為 emoji。"
+          }
+        }
+      }
+    },
     "登录 Fish Pocket 或 DeepSeek 账号，就能开始对话。" : {
       "localizations" : {
         "en" : {

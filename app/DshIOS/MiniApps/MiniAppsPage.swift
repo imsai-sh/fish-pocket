@@ -6,6 +6,7 @@ import SwiftUI
 /// is, and looks like it: the request is typed there, on this page, and sending it starts the
 /// conversation that makes the app.
 struct MiniAppsPage: View {
+    @Environment(AppModel.self) private var model
     @State private var store = MiniAppStore.shared
     @State private var deleting: MiniApp?
     @State private var addingToHome: AddToHomeScreenSheet.Target?
@@ -32,7 +33,11 @@ struct MiniAppsPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 if !mine.isEmpty {
-                    section(String(localized: "我做的"), mine, grid)
+                    VStack(alignment: .leading, spacing: 14) {
+                        heading(String(localized: "我做的"), grid)
+                        iconReviewNote(mine, grid)
+                        icons(mine, grid)
+                    }
                 }
                 if !samples.isEmpty {
                     // They are ours to change: a later version may redo or drop one. Set out in a few
@@ -118,10 +123,30 @@ struct MiniAppsPage: View {
         String(localized: "tab.apps", defaultValue: "Mini Apps", comment: "Tab and page title: the small tools and games the user had the agent make")
     }
 
-    private func section(_ title: String, _ apps: [MiniApp], _ grid: IconGrid) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            heading(title, grid)
-            icons(apps, grid)
+    /// Why icons the agent drew show as emoji (the mainland edition): they wait for the account and
+    /// the content review, or the review turned them down.
+    @ViewBuilder
+    private func iconReviewNote(_ apps: [MiniApp], _ grid: IconGrid) -> some View {
+        let waiting = !model.fishPocket.signedIn && apps.contains { $0.iconReview == .waiting }
+        let refused = apps.filter { $0.iconReview == .refused }.count
+        if waiting || refused > 0 {
+            VStack(alignment: .leading, spacing: 6) {
+                if waiting {
+                    Text("Agent 画的图标要登录 Fish Pocket 账号、通过内容审核后才显示，之前显示 emoji。")
+                    Button("登录 Fish Pocket") {
+                        Task { await FishPocketGate.signInPage(model) }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.ink)
+                }
+                if refused > 0 {
+                    Text("\(refused) 个图标没有通过内容审核，显示为 emoji。")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, grid.gap)
         }
     }
 
@@ -349,7 +374,8 @@ private struct IconGrid {
 struct MiniAppIcon: View {
     let icon: String
     let color: String
-    /// The app's own `icon.png`, edge to edge, in place of the emoji.
+    /// The icon the app drew, edge to edge, in place of the emoji (on its colour, where it leaves
+    /// any of it clear).
     var image: URL?
     let size: CGFloat
 
@@ -368,7 +394,9 @@ struct MiniAppIcon: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         Group {
             if let picture = image.flatMap(Self.picture) {
-                Image(uiImage: picture).resizable().scaledToFill().frame(width: size, height: size).clipShape(shape)
+                Image(uiImage: picture).resizable().scaledToFill().frame(width: size, height: size)
+                    .background(Color(miniApp: color))
+                    .clipShape(shape)
             } else {
                 shape.fill(Color(miniApp: color).gradient)
                     .frame(width: size, height: size)

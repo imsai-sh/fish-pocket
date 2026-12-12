@@ -272,6 +272,8 @@ final class AppModel {
         fishPocket.onRuntimeKeyChange = { [weak self] in
             guard let self else { return }
             Task { await FishPocketImageGen.sync(in: self.settings) }
+            // Icons Mini Apps drew that waited for the account.
+            MiniAppIconWork.shared.accountChanged()
         }
     }
 

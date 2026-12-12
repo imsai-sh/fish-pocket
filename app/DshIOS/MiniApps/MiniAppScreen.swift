@@ -7,6 +7,8 @@ import WebKit
 @MainActor
 enum MiniAppPresenter {
     private static weak var current: UIViewController?
+    /// The app's model, for the page presented over everything (`MainView` sets it).
+    static weak var model: AppModel?
 
     static func open(_ id: String) {
         guard let app = MiniAppStore.shared.app(id) else {
@@ -24,7 +26,7 @@ enum MiniAppPresenter {
                 if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { present(tries: tries - 1) } }
                 return
             }
-            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }))
+            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }).environment(model))
             controller.modalPresentationStyle = .fullScreen
             current = controller
             top.present(controller, animated: true)
@@ -277,6 +279,8 @@ struct MiniAppScreen: View {
 /// 固定到 Tab 栏 or 从 Tab 栏移除, in the app's menus. Pinning another app takes the place of the one pinned.
 struct MiniAppPinButton: View {
     let app: MiniApp
+    /// Not there over the startup screen (a widget opened the app before the rest).
+    @Environment(AppModel.self) private var model: AppModel?
     @State private var pin = MiniAppPin.shared
 
     var body: some View {
@@ -284,7 +288,7 @@ struct MiniAppPinButton: View {
             Button("从 Tab 栏移除", systemImage: "pin.slash") { pin.unpin() }
         } else {
             Button {
-                pin.pin(app.id)
+                pin.pin(app, asking: model)
                 Haptics.success()
             } label: {
                 Label("固定到 Tab 栏", systemImage: "pin")
@@ -301,6 +305,8 @@ struct MiniAppPinButton: View {
 /// pinned already is replaced only once the person says so.
 struct MiniAppPinToggle: View {
     let app: MiniApp
+    /// Not there over the startup screen (a widget opened the app before the rest).
+    @Environment(AppModel.self) private var model: AppModel?
     @State private var pin = MiniAppPin.shared
     @State private var replacing: MiniApp?
 
@@ -332,7 +338,7 @@ struct MiniAppPinToggle: View {
     }
 
     private func pinIt() {
-        pin.pin(app.id)
+        pin.pin(app, asking: model)
         Haptics.success()
     }
 }

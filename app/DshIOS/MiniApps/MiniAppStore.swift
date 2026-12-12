@@ -13,8 +13,13 @@ struct MiniApp: Identifiable, Hashable {
     let name: String
     let icon: String
     let color: String
-    /// `icon.png` in the folder, when the app drew an icon of its own: it stands in for the emoji.
+    /// The icon the app drew (`icon.svg` as drawn, or `icon.png`), when there is one that may show:
+    /// it stands in for the emoji (`MiniAppIconArt.swift`).
     let iconImage: URL?
+    /// The tab bar's mark when the app is pinned, when its `icon.svg` draws one.
+    var tabArt: MiniAppTabArt? = nil
+    /// Whether the icon it drew waits for the content review, or was turned down.
+    var iconReview: MiniAppIconReview = .clear
     let summary: String?
     let folder: URL
     /// The SDK version the app says it needs (`"sdk": "1.0"`); nil when it does not say.
@@ -31,7 +36,6 @@ struct MiniApp: Identifiable, Hashable {
             .map { "\(id)-\($0[.size] as? Int ?? 0)-\(Int(($0[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)).png" }
         return MiniAppSummary(id: id, name: name, icon: icon, color: color, image: stamp)
     }
-    static let iconFile = "icon.png"
     /// Where the agent finds it.
     var enginePath: String { "~/apps/\(id)" }
 
@@ -49,7 +53,6 @@ struct MiniApp: Identifiable, Hashable {
     /// The app in `folder`, if it is one: a valid name and something to open.
     static func load(_ folder: URL) -> MiniApp? {
         let id = folder.lastPathComponent
-        let files = FileManager.default
         guard validId(id), entry(in: folder) != nil else { return nil }
         let manifest = folder.appending(path: "app.json")
         let json = (try? Data(contentsOf: manifest)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
@@ -66,12 +69,13 @@ struct MiniApp: Identifiable, Hashable {
             return value.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         }
         func text(_ key: String) -> String? { text(json[key]) }
-        let image = folder.appending(path: iconFile)
+        let look = MiniAppIconBook.shared.look(folder, tabMark: text("tabIcon").flatMap(MiniAppTabMark.init(rawValue:)))
         // Each with its reason, a string or one per language; a capability named without one still counts.
         var permissions: [String: String] = [:]
         for (name, reason) in json["permissions"] as? [String: Any] ?? [:] { permissions[name] = text(reason).map { String($0.prefix(300)) } ?? "" }
         return MiniApp(id: id, name: text("name").map { String($0.prefix(40)) } ?? id, icon: emoji(text("icon")) ?? defaultIcon,
-                       color: text("color") ?? defaultColor, iconImage: files.fileExists(atPath: image.path) ? image : nil,
+                       color: text("color") ?? defaultColor, iconImage: look.image,
+                       tabArt: look.tab, iconReview: look.review,
                        summary: text("description"), folder: folder, sdk: text("sdk"), permissions: permissions,
                        background: text("background").flatMap(backgroundScript))
     }
@@ -196,6 +200,9 @@ final class MiniAppStore {
         if !loaded { loaded = true }
         // The pinned app's tab follows a new name or icon.
         MiniAppPin.shared.reload()
+        // Icons drawn or changed since: drawn, and reviewed where the edition reviews them. Not while an
+        // agent works, which may be halfway through one.
+        if !MiniAppPublisher.agentBusy { MiniAppIconWork.shared.process(apps) }
         // What the agent wrote while no one looked: published now, not when it is opened. Not while an
         // agent works, which may be halfway through an app; its turn's end comes back here.
         if !MiniAppPublisher.agentBusy {
