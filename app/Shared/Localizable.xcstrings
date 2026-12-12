@@ -185,6 +185,142 @@
         }
       }
     },
+    "登录 Fish Pocket 或 DeepSeek 账号，就能开始对话。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your Fish Pocket or DeepSeek account to start chatting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en tu cuenta de Fish Pocket o de DeepSeek para empezar a chatear."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket または DeepSeek アカウントにサインインすると、会話を始められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 또는 DeepSeek 계정에 로그인하면 대화를 시작할 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 Fish Pocket 或 DeepSeek 帳號，就能開始對話。"
+          }
+        }
+      }
+    },
+    "登录 DeepSeek 账号，就能开始对话。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to your DeepSeek account to start chatting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en tu cuenta de DeepSeek para empezar a chatear."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek アカウントにサインインすると、会話を始められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek 계정에 로그인하면 대화를 시작할 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 DeepSeek 帳號，就能開始對話。"
+          }
+        }
+      }
+    },
+    "还没有可用的模型。登录 Fish Pocket 或 DeepSeek 账号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No model is available yet. Sign in to your Fish Pocket or DeepSeek account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ningún modelo disponible. Inicia sesión en tu cuenta de Fish Pocket o de DeepSeek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用できるモデルがまだありません。Fish Pocket または DeepSeek アカウントにサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 사용할 수 있는 모델이 없어요. Fish Pocket 또는 DeepSeek 계정에 로그인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有可用的模型。登入 Fish Pocket 或 DeepSeek 帳號。"
+          }
+        }
+      }
+    },
+    "还没有可用的模型。登录 DeepSeek 账号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No model is available yet. Sign in to your DeepSeek account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ningún modelo disponible. Inicia sesión en tu cuenta de DeepSeek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用できるモデルがまだありません。DeepSeek アカウントにサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 사용할 수 있는 모델이 없어요. DeepSeek 계정에 로그인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有可用的模型。登入 DeepSeek 帳號。"
+          }
+        }
+      }
+    },
     "会话列表打不开" : {
       "localizations" : {
         "en" : {
@@ -834,6 +970,7 @@
       }
     },
     "已有 DeepSeek 开放平台的 API Key，填进来直接用。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1246,6 +1383,7 @@
       }
     },
     "添加 DeepSeek API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1348,6 +1486,7 @@
       }
     },
     "登录 DeepSeek 或 Fish Pocket 账号，或者添加 DeepSeek API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1416,6 +1555,7 @@
       }
     },
     "登录 DeepSeek 账号，或添加一个 DeepSeek API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2179,6 +2319,7 @@
       }
     },
     "还没有可用的模型。登录 DeepSeek 或 Fish Pocket 账号，或者添加 DeepSeek API Key。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2213,6 +2354,7 @@
       }
     },
     "还没有可用的模型。登录 DeepSeek 账号，或者添加 DeepSeek API Key。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -94324,6 +94466,380 @@
         }
       }
     },
+    "聊天模式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットモード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 모드"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天模式"
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "聊天" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天"
+          }
+        }
+      }
+    },
+    "用 Agent 新开一个会话" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue in a new Agent session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar en una nueva sesión con el agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの新しいセッションで続ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트로 새 세션에서 계속하기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Agent 開新對話"
+          }
+        }
+      }
+    },
+    "带上你刚才的话和文件，在 Agent 模式里继续" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carries over your message and files and continues in Agent mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lleva tu mensaje y tus archivos y continúa en el modo agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "さっきのメッセージとファイルを引き継いで、エージェントモードで続けます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방금 보낸 메시지와 파일을 가져가서 에이전트 모드에서 계속해요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帶著你剛才的話和檔案，在 Agent 模式中繼續"
+          }
+        }
+      }
+    },
+    "换到 Agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar al agente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントに切り替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트로 전환"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 Agent"
+          }
+        }
+      }
+    },
+    "今天有什么值得关注的新闻" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's worth knowing in today's news?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué noticias de hoy vale la pena seguir?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の注目ニュースは？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 주목할 만한 뉴스는 뭐야?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天有什麼值得關注的新聞"
+          }
+        }
+      }
+    },
+    "帮我画一只在窗边看书的猫" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw a cat reading by the window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja un gato leyendo junto a la ventana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓辺で本を読んでいる猫を描いて"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창가에서 책 읽는 고양이를 그려 줘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幫我畫一隻在窗邊看書的貓"
+          }
+        }
+      }
+    },
+    "帮我写一段生日祝福" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write me a birthday message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escríbeme un mensaje de cumpleaños"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誕生日のお祝いメッセージを書いて"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "생일 축하 메시지를 써 줘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幫我寫一段生日祝福"
+          }
+        }
+      }
+    },
+    "聊天、联网搜索和画图，也能看你发的图片和文本文件。默认关闭思考，回复更快。读不了 PDF 和 Word，也用不了本机能力、浏览器和 Mini Apps，需要时换成标准模式。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats, searches the web and draws, and reads the pictures and text files you send. Reasoning is off by default, so replies come faster. It can't read PDF or Word files or use device capabilities, the browser or Miniapps; switch to Standard mode for those."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa, busca en la web y dibuja, y lee las imágenes y los archivos de texto que envías. El razonamiento está desactivado de forma predeterminada, así que responde más rápido. No puede leer archivos PDF ni Word, ni usar las funciones del dispositivo, el navegador o las Miniapps; para eso, cambia al modo estándar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャット、Web 検索、画像生成ができ、送った画像やテキストファイルも読めます。思考はデフォルトでオフなので、返信が速くなります。PDF や Word は読めず、デバイス機能、ブラウザ、ミニアプリも使えません。必要なときは標準モードに切り替えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화, 웹 검색, 그림 그리기를 하고 보낸 이미지와 텍스트 파일도 읽어요. 기본적으로 사고가 꺼져 있어 답장이 더 빨라요. PDF와 Word 파일은 읽을 수 없고 기기 기능, 브라우저, 미니 앱도 쓸 수 없어요. 필요하면 표준 모드로 바꾸세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天、上網搜尋和畫圖，也能看你傳的圖片和文字檔。預設關閉思考，回覆更快。無法讀取 PDF 和 Word，也無法使用本機能力、瀏覽器和 Mini Apps，需要時請改用標準模式。"
+          }
+        }
+      }
+    },
+    "能聊天、联网搜索、画图，看你发的图片和文本文件。读不了 PDF 和 Word，也用不了本机能力、浏览器和 Mini Apps。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats, searches the web, draws, and reads the pictures and text files you send. It can't read PDF or Word files, or use device capabilities, the browser or Mini Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa, busca en la web, dibuja y lee las imágenes y los archivos de texto que envías. No puede leer archivos PDF ni Word, ni usar las funciones del dispositivo, el navegador o las Miniapps."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャット、Web 検索、画像生成ができ、送った画像やテキストファイルも読めます。PDF や Word は読めず、デバイス機能、ブラウザ、ミニアプリも使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화, 웹 검색, 그림 그리기를 하고 보낸 이미지와 텍스트 파일도 읽어요. PDF와 Word 파일은 읽을 수 없고 기기 기능, 브라우저, 미니 앱도 쓸 수 없어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能聊天、上網搜尋、畫圖，看你傳的圖片和文字檔。無法讀取 PDF 和 Word，也無法使用本機能力、瀏覽器和 Mini Apps。"
+          }
+        }
+      }
+    },
     "查找文件" : {
       "localizations" : {
         "en" : {
@@ -103103,6 +103619,7 @@
       }
     },
     "添加 API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -105872,6 +106389,7 @@
       }
     },
     "登录 DeepSeek 账号，或添加一个 API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -132622,6 +133140,7 @@
       }
     },
     "需要先登录或添加 API Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -146251,6 +146770,7 @@
       }
     },
     "登录 DeepSeek 或 Fish Pocket 账号，或者添加 API Key，就能开始对话。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

@@ -78,8 +78,6 @@ struct MainView: View {
     /// conversation still being made then leaves them where they went, or gives way to the newer one.
     @State private var navigationMark = 0
     @State private var onboarding: Onboarding?
-    /// 「添加 API Key」 was chosen in the sign-in sheet: its key editor follows once that sheet is gone.
-    @State private var keyEditorRef: String?
     /// 「Fish Pocket 账号」 was chosen in the sign-in sheet: its page follows once that sheet is gone.
     @State private var fishPocketAfterOnboarding = false
     /// The ask for a rating or a share (`SupportPrompt`'s `.support`).
@@ -198,9 +196,14 @@ struct MainView: View {
         workspace.id == app.botTeam.teamWorkspaceId || workspace.path.hasSuffix("/.dsh/bot/workspace")
     }
 
-    /// The workspace a session shown here belongs to becomes the current one; the Bot team's never does.
+    /// The workspace a session shown here belongs to becomes the current one; the Bot team's and
+    /// the chat mode's (`ChatWorkspace`) never do: 新会话 opens where the user works.
     private func remember(workspaceOf id: String) {
-        if let owner = app.workspace(of: id), !isTeamWorkspace(owner) { workspaceId = owner.id }
+        if let owner = app.workspace(of: id), !isTeamWorkspace(owner) { makeCurrent(owner) }
+    }
+
+    private func makeCurrent(_ workspace: Workspace) {
+        if !ChatWorkspace.isIt(workspace) { workspaceId = workspace.id }
     }
 
     /// A button of the support dialog: the ask is answered for good.
@@ -337,7 +340,7 @@ struct MainView: View {
         .onChange(of: link?.token, initial: true) {
             guard let request = link else { return }
             link = nil
-            Task { await follow(request.link) }
+            Task { await follow(request.link, files: request.files) }
         }
         .onChange(of: workspaceId) { WidgetSnapshotWriter.shared.refresh() }
         .onAppear { settledWidth = sizeClass }
@@ -525,9 +528,12 @@ struct MainView: View {
                 // waits for the workspaces, not dropped.
                 guard await engineReady() else { return }
                 let target = request.workspaceId.flatMap { id in app.workspaces.first { $0.id == id } } ?? workspace
-                guard let target else { return }
-                workspaceId = target.id
-                await startConversation(in: target, mark: mark, agentPreset: request.agentPreset, draft: request.draft, prompt: request.prompt)
+                guard let target else {
+                    request.carried?.discard()
+                    return
+                }
+                makeCurrent(target)
+                await startConversation(in: target, mark: mark, agentPreset: request.agentPreset, draft: request.draft, prompt: request.prompt, carried: request.carried)
             }
         }
         .onChange(of: app.credentialRequest?.token) { _, token in
@@ -740,12 +746,8 @@ struct MainView: View {
         .sheet(item: $onboarding, onDismiss: onboardingDismissed) { step in
             Group {
                 switch step {
-                case .signIn(let ref, let autoStart):
-                    SignInSheet(
-                        autoStart: autoStart,
-                        addAPIKey: { keyEditorRef = ref },
-                        useFishPocket: fishPocketOption
-                    )
+                case .signIn(_, let autoStart):
+                    SignInSheet(autoStart: autoStart, useFishPocket: fishPocketOption)
                 case .key(let ref):
                     OnboardingKeySheet(ref: ref) { onboarding = nil }
                 }
@@ -856,16 +858,11 @@ struct MainView: View {
         return { fishPocketAfterOnboarding = true }
     }
 
-    /// 「添加 API Key」 in the sign-in sheet hands over to the key editor once that sheet is gone.
+    /// 「Fish Pocket 账号」 in the sign-in sheet hands over to the Fish Pocket page once that sheet is gone.
     private func onboardingDismissed() {
-        if fishPocketAfterOnboarding {
-            fishPocketAfterOnboarding = false
-            sheet = .fishPocket
-            return
-        }
-        guard let ref = keyEditorRef else { return }
-        keyEditorRef = nil
-        onboarding = .key(ref: ref)
+        guard fishPocketAfterOnboarding else { return }
+        fishPocketAfterOnboarding = false
+        sheet = .fishPocket
     }
 
     // MARK: Layouts
@@ -1036,7 +1033,7 @@ struct MainView: View {
             workspace: workspace,
             rowFrames: style == .sidebar ? rowFrames : listRowFrames,
             select: { id in botOpen = false; selection = id; showInTabs(id); setDrawer(false) },
-            newConversation: { workspace in botOpen = false; workspaceId = workspace.id; newConversation(in: workspace); setDrawer(false) },
+            newConversation: { workspace in botOpen = false; makeCurrent(workspace); newConversation(in: workspace); setDrawer(false) },
             openSchedules: { sheet = .schedules },
             openCordis: { sheet = .cordis },
             openSignIn: { sheet = .signIn },
@@ -1088,6 +1085,7 @@ struct MainView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .background(TabBarAppearanceFollower())
+        .background(TabBarInkTint())
         .background(SidebarFocusFill())
         // iPhone Duo open keeps a column at its trailing edge for the bar buttons and the tab bar. The
         // system settles what goes there when the tab view is made: made folded, then opened, the
@@ -1394,7 +1392,7 @@ struct MainView: View {
 
     /// `fishpocket://session/<id>` opens the session; `fishpocket://new` a new conversation with the keyboard up,
     /// once the workspaces are known and the launch's own blank conversation is in place.
-    private func follow(_ link: DshLink) async {
+    private func follow(_ link: DshLink, files: SharedFiles? = nil) async {
         // Taken already (by another window, or found waiting as the app came to the front): nothing to do.
         var shared: ShareInbox.Taken?
         if case .share(let id) = link {
@@ -1416,10 +1414,13 @@ struct MainView: View {
             selection = id
             showInTabs(id)
         case .new(let workspaceId, let preset, let draft):
-            guard await engineReady() else { return }
+            guard await engineReady() else {
+                if let files { try? FileManager.default.removeItem(at: files.folder) }
+                return
+            }
             let target = workspaceId.flatMap { id in app.workspaces.first { $0.id == id } } ?? workspace
-            if let target { self.workspaceId = target.id }
-            newConversation(in: target, agentPreset: preset, draft: draft, focus: true)
+            if let target { makeCurrent(target) }
+            newConversation(in: target, agentPreset: preset, draft: draft, files: files, focus: true)
         case .share:
             if let shared { await receive(shared) }
         case .app(let id):
@@ -1549,19 +1550,23 @@ struct MainView: View {
     }
 
     /// `mark`: the navigation this conversation is for (`beginNavigation`).
-    private func startConversation(in workspace: Workspace, mark: Int, agentPreset: String? = nil, draft: String? = nil, files: SharedFiles? = nil, prompt: String? = nil, focus: Bool = false, quietly: Bool = false, fillsSplit: Bool = false) async {
+    private func startConversation(in workspace: Workspace, mark: Int, agentPreset: String? = nil, draft: String? = nil, files: SharedFiles? = nil, prompt: String? = nil, carried: ComposerModel.CarriedDraft? = nil, focus: Bool = false, quietly: Bool = false, fillsSplit: Bool = false) async {
         do {
             // A second ask for the same workspace and preset while one is out joins it
             // (`createSession`): both get the same conversation, and the newer one shows it.
-            let id = try await app.createSession(in: workspace, agentPreset: agentPreset)
+            // One not asked for a preset opens on the mode picked last (`ChatModeSwitch`).
+            let preset = agentPreset ?? (ChatModeSwitch.remembersChat ? AgentPresetCatalog.chat : nil)
+            let id = try await app.createSession(in: workspace, agentPreset: preset)
             // Gone somewhere else meanwhile, or a newer new conversation asked for: that stands.
             // The session is made all the same (blank, out of the list), and the next 新会话
             // there hands it back.
             guard navigationMark == mark || selection == id else {
                 if let files { try? FileManager.default.removeItem(at: files.folder) }
+                carried?.discard()
                 return
             }
             if let draft { app.pendingDrafts[id] = draft }
+            if let carried { app.pendingCarried[id] = carried }
             if let files { app.pendingFiles[id] = files }
             if let prompt { app.pendingPrompts[id] = prompt }
             if focus { app.pendingFocus.insert(id) }
@@ -1577,6 +1582,7 @@ struct MainView: View {
         }
         catch {
             if let files { try? FileManager.default.removeItem(at: files.folder) }
+            carried?.discard()
             // Somewhere else by now, or a newer one asked for: this one is no longer what they want.
             guard navigationMark == mark, !quietly else { return }
             app.showToast(String(localized: "新建会话失败：\(error.localizedDescription)"), tone: .warning, duration: 6)
@@ -1639,15 +1645,7 @@ private struct TabBarAppearanceFollower: UIViewRepresentable {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("not used from a nib") }
 
-        /// The tab bar of this window: the tab view's controller is beside this view, not above it.
-        private var bar: UITabBar? {
-            var pending = [window?.rootViewController].compactMap { $0 }
-            while let next = pending.popLast() {
-                if let tabs = next as? UITabBarController { return tabs.tabBar }
-                pending.append(contentsOf: next.children)
-            }
-            return nil
-        }
+        private var bar: UITabBar? { tabBarController(in: window)?.tabBar }
 
         private func refresh() {
             guard let bar, bar.overrideUserInterfaceStyle == .unspecified else { return }
@@ -1657,6 +1655,60 @@ private struct TabBarAppearanceFollower: UIViewRepresentable {
             bar.layoutIfNeeded()
             bar.overrideUserInterfaceStyle = .unspecified
             bar.layoutIfNeeded()
+        }
+    }
+}
+
+/// From iOS 26 the tab bar is glass, and what is drawn on it takes the appearance of the page under
+/// it, not the app's: in dark mode over a light page (a pinned Mini App on white, a photo scrolled
+/// under the bar) the glass turns light, and its unselected items, drawn in the label colour, turn
+/// black. The selected one is drawn in the tint, and SwiftUI gives the tab view the accent resolved
+/// for the app's appearance (on the view it hosts the tab bar controller's in): dark mode's ink,
+/// near white, stayed on the light glass, nothing to read (light mode over a dark page the same, near
+/// black on dark glass). Seen on iOS 26 on the iPhone's bar at the bottom and the iPad's floating at
+/// the top, whose items take the glass's appearance as their own. The accent as the asset catalog
+/// has it holds both inks and is resolved in the traits of the view it is drawn in, so the tab bar
+/// controller's view, and the tab bar in it, get that instead, again each time something sets the
+/// resolved ink on them; inside, the tab bar, the iPad's floating one and its sidebar take it from
+/// there. Only the ink is put back: a tint given on purpose stays. In the app's own appearance it is
+/// the same ink as before. Before iOS 26 the bar is opaque and has the app's appearance.
+private struct TabBarInkTint: UIViewRepresentable {
+    func makeUIView(context: Context) -> Keeper { Keeper() }
+    func updateUIView(_ view: Keeper, context: Context) { view.attach() }
+
+    final class Keeper: UIView {
+        private weak var controller: UITabBarController?
+        private var watches: [NSKeyValueObservation] = []
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("not used from a nib") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // The tab view's controller is set up after this view is in the window.
+            DispatchQueue.main.async { [weak self] in self?.attach() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            attach()
+        }
+
+        /// Watches the tint of the tab bar controller's view and its tab bar, those of another tab
+        /// view if this one has made a new one.
+        func attach() {
+            guard #available(iOS 26.0, *), let tabs = tabBarController(in: window), tabs !== controller else { return }
+            controller = tabs
+            watches = [tabs.view, tabs.tabBar].compactMap { $0 }.map { view in
+                view.observe(\.tintColor, options: [.initial]) { view, _ in
+                    MainActor.assumeIsolated { Ink.unresolve(view) }
+                }
+            }
         }
     }
 }
@@ -1708,20 +1760,10 @@ private struct SidebarFocusFill: UIViewRepresentable {
         /// In front of SwiftUI's delegate, again if SwiftUI has set its own since. The rows the
         /// sidebar has already made are made again, through it.
         func install() {
-            guard let tabs = controller, let current = tabs.sidebar.delegate, current !== rows else { return }
+            guard let tabs = tabBarController(in: window), let current = tabs.sidebar.delegate, current !== rows else { return }
             rows.inner = current
             tabs.sidebar.delegate = rows
             for tab in tabs.tabs { tabs.sidebar.reconfigureItem(for: tab) }
-        }
-
-        /// The tab bar controller of this window: the tab view's controller is beside this view.
-        private var controller: UITabBarController? {
-            var pending = [window?.rootViewController].compactMap { $0 }
-            while let next = pending.popLast() {
-                if let tabs = next as? UITabBarController { return tabs }
-                pending.append(contentsOf: next.children)
-            }
-            return nil
         }
     }
 
@@ -1762,25 +1804,57 @@ private struct SidebarFocusFill: UIViewRepresentable {
         private static let fill = UIConfigurationColorTransformer { color in
             UIColor { traits in
                 let resolved = color.resolvedColor(with: traits)
-                return inks.contains { same(resolved, $0) } ? grey : resolved
+                return Ink.isOne(resolved) ? grey : resolved
             }
-        }
-
-        private static let inks = [UIUserInterfaceStyle.light, .dark].compactMap {
-            UIColor(named: "AccentColor")?.resolvedColor(with: UITraitCollection(userInterfaceStyle: $0))
         }
 
         /// #767676: white reads on it at 4.54:1 and black at 4.62:1, both past the 4.5 that text needs.
         private static let grey = UIColor(red: 0x76 / 255.0, green: 0x76 / 255.0, blue: 0x76 / 255.0, alpha: 1)
+    }
+}
 
-        private static func same(_ color: UIColor, _ other: UIColor) -> Bool {
-            var a: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-            var b = a
-            guard color.getRed(&a.0, green: &a.1, blue: &a.2, alpha: &a.3),
-                  other.getRed(&b.0, green: &b.1, blue: &b.2, alpha: &b.3) else { return false }
-            let near = { (x: CGFloat, y: CGFloat) in abs(x - y) < 0.5 / 255 }
-            return near(a.0, b.0) && near(a.1, b.1) && near(a.2, b.2) && near(a.3, b.3)
-        }
+/// The tab bar controller of `window`. The tab view's controller is beside the views that look for
+/// it (in its background), not above them.
+private func tabBarController(in window: UIWindow?) -> UITabBarController? {
+    var pending = [window?.rootViewController].compactMap { $0 }
+    while let next = pending.popLast() {
+        if let tabs = next as? UITabBarController { return tabs }
+        pending.append(contentsOf: next.children)
+    }
+    return nil
+}
+
+/// The accent, the ink: near black in light mode, near white in dark mode. UIKit and SwiftUI hand it
+/// over resolved, one ink or the other, so it is told apart by its value.
+private enum Ink {
+    /// As the asset catalog has it: both inks, resolved where it is drawn.
+    static let accent = UIColor(named: "AccentColor")
+
+    private static let light = UITraitCollection(userInterfaceStyle: .light)
+    private static let dark = UITraitCollection(userInterfaceStyle: .dark)
+    private static let inks = [light, dark].compactMap { accent?.resolvedColor(with: $0) }
+
+    /// One of the two inks, resolved already.
+    static func isOne(_ color: UIColor) -> Bool {
+        inks.contains { same(color, $0) }
+    }
+
+    /// The view's tint, where it is an ink resolved already, made the accent again
+    /// (`TabBarInkTint`). The accent itself is left as it is: it resolves to one ink or the other as
+    /// well, but differently in each appearance.
+    static func unresolve(_ view: UIView) {
+        guard let accent, let tint = view.tintColor,
+              same(tint.resolvedColor(with: light), tint.resolvedColor(with: dark)), isOne(tint) else { return }
+        view.tintColor = accent
+    }
+
+    private static func same(_ color: UIColor, _ other: UIColor) -> Bool {
+        var a: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var b = a
+        guard color.getRed(&a.0, green: &a.1, blue: &a.2, alpha: &a.3),
+              other.getRed(&b.0, green: &b.1, blue: &b.2, alpha: &b.3) else { return false }
+        let near = { (x: CGFloat, y: CGFloat) in abs(x - y) < 0.5 / 255 }
+        return near(a.0, b.0) && near(a.1, b.1) && near(a.2, b.2) && near(a.3, b.3)
     }
 }
 

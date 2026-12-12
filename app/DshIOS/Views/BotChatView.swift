@@ -508,23 +508,19 @@ private struct BotModelPicker: View {
             Text("\(bot.name)还没有模型，选一个它就会开口").font(.subheadline.weight(.semibold))
             if models.isEmpty {
                 Text(app.fishPocket.available
-                    ? "还没有可用的模型。登录 DeepSeek 或 Fish Pocket 账号，或者添加 DeepSeek API Key。"
-                    : "还没有可用的模型。登录 DeepSeek 账号，或者添加 DeepSeek API Key。")
+                    ? "还没有可用的模型。登录 Fish Pocket 或 DeepSeek 账号。"
+                    : "还没有可用的模型。登录 DeepSeek 账号。")
                     .font(.footnote).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // The same ways in as a conversation's notice (`CredentialNotice`). A longer translation
-                // shrinks to stay on the one line of its capsule.
+                // Only the two sign-ins, Fish Pocket first; an API key is added in settings, not offered
+                // here. A longer translation shrinks to stay on the one line of its capsule.
                 VStack(alignment: .leading, spacing: 10) {
-                    Button("添加 DeepSeek API Key") { app.requestCredentials(.officialKey) }
-                        .buttonStyle(.capsule(.outline, height: 40))
-                    HStack(spacing: 8) {
-                        Button("登录 DeepSeek") { app.requestCredentials(.signIn) }
-                            .buttonStyle(.capsule(.outline, height: 40))
-                        if app.fishPocket.available {
-                            Button("登录 Fish Pocket") { app.requestCredentials(.fishPocket) }
-                                .buttonStyle(.capsule(.outline, height: 40))
-                        }
+                    if app.fishPocket.available {
+                        Button("登录 Fish Pocket") { app.requestCredentials(.fishPocket) }
+                            .buttonStyle(.capsule(.primary, height: 40))
                     }
+                    Button("登录 DeepSeek") { app.requestCredentials(.signIn) }
+                        .buttonStyle(.capsule(app.fishPocket.available ? .outline : .primary, height: 40))
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
