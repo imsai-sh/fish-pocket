@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Context } from '@deepseek-ai/cordis';
 import IosSubprocessRuntime from '../plugins/subprocess-ios/index.mjs';
+import { CONFINE } from '../plugins/sandbox-ios/index.mjs';
 import { useShellWorkers } from '../runtime/shell-pool.mjs';
 import { buildGlobCommand, buildGrepCommand } from '@deepseek-ai/dsh-tool-fs-search';
 
@@ -23,6 +24,47 @@ async function runtime() {
 
 const collect = { maxBytes: 1 << 20 };
 const spec = (argv, cwd, extra = {}) => ({ argv, cwd, graceMs: 100, stdio: { stdin: 'ignore', stdout: collect, stderr: collect }, env: { PATH: '/bin', HOME: cwd }, ...extra });
+
+test('the shell counts, copies and archives a file over 10 MiB through its writable mount', async t => {
+  const sp = await runtime();
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ios-large-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const workspace = path.join(dir, 'workspace');
+  fs.mkdirSync(workspace);
+  const bytes = Buffer.alloc(11 * 1024 * 1024, 0xa3);
+  bytes[bytes.length - 1] = 0xff;
+  fs.writeFileSync(path.join(dir, 'payload'), bytes);
+  const run = async script => {
+    const handle = sp.spawn(spec([CONFINE, '--write', workspace, '--', 'bash', '-c', script], workspace));
+    const { exitCode } = await handle.done;
+    return { exitCode, stdout: handle.collected.stdout.readFrom(0).text, stderr: handle.collected.stderr.readFrom(0).text };
+  };
+  const copied = await run('wc -c ../payload && cat ../payload > /dev/null && cp ../payload copy');
+  assert.equal(copied.exitCode, 0, copied.stderr);
+  assert.equal(copied.stdout.trim(), bytes.length + ' ../payload');
+  assert.deepEqual(fs.readFileSync(path.join(workspace, 'copy')), bytes);
+  const archive = await run('tar -cf backup.tar copy && tar -tf backup.tar && rm copy && tar -xf backup.tar');
+  assert.equal(archive.exitCode, 0, archive.stderr);
+  assert.match(archive.stdout, /copy/);
+  assert.deepEqual(fs.readFileSync(path.join(workspace, 'copy')), bytes);
+  const denied = await run('cp copy ../not-writable');
+  assert.notEqual(denied.exitCode, 0);
+  assert.equal(fs.existsSync(path.join(dir, 'not-writable')), false);
+
+  // A byte count needs no contents; operations that buffer the file stay bounded.
+  const large = path.join(workspace, 'sparse');
+  fs.writeFileSync(large, '');
+  fs.truncateSync(large, 129 * 1024 * 1024);
+  const count = await run('wc -c -- sparse');
+  assert.equal(count.exitCode, 0, count.stderr);
+  assert.equal(count.stdout.trim(), fs.statSync(large).size + ' sparse');
+  const limited = await run('tar -tf sparse');
+  assert.notEqual(limited.exitCode, 0);
+  assert.match(limited.stderr, /EFBIG: file too large/);
+  assert.doesNotMatch(limited.stderr, /No such file/);
+  const missing = await run('tar -tf missing');
+  assert.match(missing.stderr, /No such file/);
+});
 
 test('bash -c runs on the real filesystem with cwd', async () => {
   const sp = await runtime();
@@ -252,7 +294,7 @@ test("rg reads the search tools' globs and patterns as ripgrep does", async () =
   assert.equal((await run(['--files', '-g', 'lib/'])).code, 1);
 });
 
-test('rg skips a file too large for the shell to read instead of failing the search', async () => {
+test('rg keeps its separate per-file limit instead of failing a directory search', async () => {
   const sp = await runtime();
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ios-rg-')));
   fs.mkdirSync(path.join(dir, 'src'));
