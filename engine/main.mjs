@@ -12,6 +12,7 @@
 // for it (plugins/ios-host) and we also restart it if it dies.
 import fs from 'node:fs';
 import path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { PRELOAD } from './runtime/real-paths.mjs';
@@ -20,6 +21,8 @@ import { removeOwnLocks } from './runtime/own-locks.mjs';
 import { findMisplacedSessions, narrowCredentials, quarantineSessions } from './runtime/self-repair.mjs';
 import { disableThirdParty } from './runtime/safe-mode.mjs';
 import { stopWorker } from './runtime/worker-stop.mjs';
+import { openEngineLog } from './runtime/engine-log.mjs';
+import logPrivacy from './runtime/log-privacy.cjs';
 import {
   backupFolder, checkpointChanges, editSetting, resetSettings, restoreCheckpoint, saveCheckpoint, settingsFiles,
 } from './runtime/recovery.mjs';
@@ -106,8 +109,13 @@ let relaunching = false;
 let pluginRestart = false;
 /** The last recovery request carried out, so the app can tell its own from an old one. */
 let lastAction;
-const log = fs.createWriteStream(path.join(data, 'engine.log'), { flags: 'a', mode: 0o600 });
-const redact = (text) => text.replace(/token=[A-Za-z0-9_-]+/g, 'token=…');
+const logError = process.stderr.write.bind(process.stderr);
+let log;
+try {
+  log = openEngineLog(path.join(data, 'engine.log'));
+} catch {
+  logError('[dsh-ios] could not open engine.log\n');
+}
 // Each line of the log starts with the time it was written: without it a launch
 // that is slow and one that is stuck read the same. Output comes in chunks that
 // need not end at a line, so only a chunk's line starts get one.
@@ -121,13 +129,25 @@ function stamped(text) {
   return out;
 }
 let published = false;
+function record(clean) {
+  if (!clean || !log) return;
+  try {
+    log.write(stamped(clean));
+  } catch {
+    log = undefined;
+    logError('[dsh-ios] stopped writing engine.log\n');
+  }
+}
 // Worker output reaches the process through these streams, so the tee sees both.
 for (const name of ['stdout', 'stderr']) {
   const stream = process[name];
   const write = stream.write.bind(stream);
+  const decoder = new StringDecoder('utf8');
+  const privacy = logPrivacy.createLogRedactor();
   stream.write = (chunk, ...rest) => {
-    const text = typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
-    if (text) log.write(stamped(redact(text)));
+    const text = typeof chunk === 'string' ? decoder.end() + chunk : decoder.write(chunk);
+    const clean = privacy.write(text);
+    record(clean);
     const match = !published && /dsh web: (http:\/\/\S+)/.exec(text);
     if (match) {
       published = true;
@@ -141,9 +161,15 @@ for (const name of ['stdout', 'stderr']) {
         .catch((error) => console.error('[dsh-ios] settings not kept', error))
         .finally(publishState);
     }
-    return write(redact(text), ...rest);
+    return write(clean, ...rest);
   };
+  process.once('exit', () => {
+    const final = privacy.write(decoder.end()) + privacy.finish();
+    record(final);
+    if (final) write(final);
+  });
 }
+process.once('exit', () => log?.close());
 const jitless = String(process.config.variables.node_v8_options ?? '').includes('--jitless') || process.execArgv.includes('--jitless');
 console.log(`[dsh-ios] node ${process.version} ${process.platform}/${process.arch} jitless=${jitless} data=${data} at ${new Date().toISOString()}`);
 

@@ -9,6 +9,8 @@ You are running inside an iOS app. iOS allows no child processes, so nothing her
 
 Longer topics live in files beside this one, under `references/`. Read one when its section here tells you to: the path is relative to this skill's base directory.
 
+With a read-only or workspace-write file policy, use the interpreted shell and its file commands. Node, package CLIs that launch Node, Python/pip, FFmpeg/ffprobe and `mini-app check` require full access because their runtimes cannot enforce writable roots. This applies inside a longer shell command and in a confined terminal too. Keep the user's chosen file policy.
+
 Check here before improvising, and do not retry a command this page says is missing. Installing it will not work either: there is no `apt`, `brew`, or `sudo`, and iOS refuses to run downloaded binaries.
 
 ## Commands that exist

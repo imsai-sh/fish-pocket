@@ -16,6 +16,7 @@ import { miniAppCommand } from './mini-app.mjs';
 import { browserAvailable, browserCommand } from './browser-cli.mjs';
 import { deviceAvailable, deviceCommand } from './device-cli.mjs';
 import { connectorsCommand } from './connectors-cli.mjs';
+import { runtimeDenied } from './confinement.mjs';
 
 export const SHELLS = new Set(['bash', 'sh', 'dash', 'zsh']);
 export const BIN = '/bin';
@@ -57,6 +58,11 @@ async function runNode(parsed, args, ctx) {
  * checks itself.
  */
 function engineCommands(writable) {
+  const runtimes = [
+    nodeLikeCommand('node'),
+    ...Object.entries(NODE_CLIS).map(([name, script]) => nodeLikeCommand(name, script)),
+    ...nativeShellCommands(defineCommand, decodeBytesToUtf8),
+  ];
   return [
     endCallCommand(defineCommand),
     ...(deviceAvailable() ? [deviceCommand(defineCommand)] : []),
@@ -64,13 +70,12 @@ function engineCommands(writable) {
     ...(browserAvailable() ? [browserCommand(defineCommand)] : []),
     ...(deskPetAvailable() ? [deskPetCommand(defineCommand)] : []),
     // Always there: `check` runs anywhere; pinning answers that it needs the app where there is none.
-    miniAppCommand(defineCommand, (script, args, ctx) => runNode({ script, args }, args, ctx)),
-    nodeLikeCommand('node'),
-    ...Object.entries(NODE_CLIS).map(([name, script]) => nodeLikeCommand(name, script)),
+    miniAppCommand(defineCommand, (script, args, ctx) => writable === undefined
+      ? runNode({ script, args }, args, ctx) : runtimeDenied('mini-app check')),
+    ...runtimes.map(command => writable === undefined ? command
+      : defineCommand(command.name, () => runtimeDenied(command.name))),
     // git writes through libgit2, not the interpreter's filesystem, so it gets the confinement itself.
     ...(gitAvailable() ? [gitCommand(defineCommand, decodeBytesToUtf8, writable)] : []),
-    // Python and ffmpeg, like node, run outside the interpreter's filesystem fence.
-    ...nativeShellCommands(defineCommand, decodeBytesToUtf8),
     // open / xdg-open hand URLs to the system (open-url.mjs).
     ...(openAvailable() ? openShellCommands(defineCommand) : []),
   ];

@@ -7358,6 +7358,40 @@
         }
       }
     },
+    "打开会话查看详情" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the conversation for details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la conversación para ver los detalles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話を開いて詳細を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화를 열어 자세히 보기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開對話查看詳細內容"
+          }
+        }
+      }
+    },
     "打开皮肤广场，挑一只喜欢的猫" : {
       "localizations" : {
         "en" : {
@@ -73160,6 +73194,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "幫我做一個 Mini App："
+          }
+        }
+      }
+    },
+    "常见凭据已遮盖。只分享预览中的日志，请先检查。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Common credentials are hidden. Review the preview before sharing. Only its contents are shared."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han ocultado las credenciales habituales. Revisa la vista previa antes de compartirla. Solo se comparte lo que aparece en ella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般的な認証情報は非表示になっています。共有されるのはプレビューの内容だけです。共有前にご確認ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일반적인 인증 정보는 가려져 있습니다. 미리보기에 표시된 로그만 공유되므로 먼저 확인하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常見的憑證已遮蔽。只會分享預覽中的記錄，請先確認。"
           }
         }
       }

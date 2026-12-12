@@ -520,6 +520,7 @@ private struct EngineCard: View {
 private struct EngineLogView: View {
     let file: URL
     @State private var text = ""
+    @State private var refresh = 0
 
     var body: some View {
         ScrollView {
@@ -543,20 +544,19 @@ private struct EngineLogView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { load() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("刷新")
-                Button { presentShareSheet([file]) } label: { Label("分享", systemImage: "square.and.arrow.up") }
+                Button { refresh += 1 } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("刷新")
+                Button { presentShareSheet(SharedEngineLog.items(text)) } label: { Label("分享", systemImage: "square.and.arrow.up") }
+                    .disabled(text.isEmpty)
             }
         }
-        .onAppear { load() }
+        .task(id: refresh) {
+            let snapshot = await Task.detached(priority: .utility) { [file] in
+                EngineLogSnapshot.read(file, limit: 96_000)
+            }.value
+            if !Task.isCancelled { text = snapshot }
+        }
     }
 
-    private func load() {
-        guard let handle = try? FileHandle(forReadingFrom: file) else { return }
-        defer { try? handle.close() }
-        let size = (try? handle.seekToEnd()) ?? 0
-        try? handle.seek(toOffset: size > 96_000 ? size - 96_000 : 0)
-        text = String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
-    }
 }
 
 /// The way into 「分享 Fish Pocket」 at the top of 设置: the app's icon, so it reads as the app itself.

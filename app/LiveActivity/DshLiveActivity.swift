@@ -24,8 +24,7 @@ struct DshWidgets: WidgetBundle {
 }
 
 /// Agent status on the lock screen and in the Dynamic Island: a status dot (or the kind of
-/// step running) and the elapsed time when compact; the session, the step it is on or waits
-/// on and the approval buttons when expanded.
+/// step running) and the elapsed time when compact; the phase, step kind and approval actions when expanded.
 struct DshLiveActivity: Widget {
     var body: some WidgetConfiguration {
         // From iOS 18 the activity also shows on a paired Apple Watch (in the Smart Stack):
@@ -63,18 +62,11 @@ struct DshLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text(state.title).font(.headline).lineLimit(1)
-                            Spacer(minLength: 0)
-                            Text(Label.phase(state)).font(.caption.weight(.semibold)).foregroundStyle(Tint.of(state.phase))
-                        }
-                        if let detail = state.detail {
-                            Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                        } else {
-                            StepLine(state: state).font(.subheadline)
-                        }
+                        Text(Label.phase(state)).font(.headline).foregroundStyle(Tint.of(state.phase))
+                        StepLine(state: state).font(.subheadline)
                         if let approval = state.approval { ApprovalButtons(approval: approval).padding(.top, 4) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 4)
                 }
             } compactLeading: {
@@ -117,8 +109,7 @@ private struct FamilyBanner: View {
     }
 }
 
-/// The card on the watch: whose turn it is, how long it has run, which session and
-/// what it waits on. Answering happens in the watch app, which a tap opens.
+/// The watch card shows the phase and elapsed time. A tap opens the watch app.
 private struct WristView: View {
     let state: DshActivityAttributes.ContentState
 
@@ -133,12 +124,7 @@ private struct WristView: View {
                 Spacer(minLength: 0)
                 Elapsed(state: state).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            Text(state.title).font(.headline).lineLimit(1)
-            if let detail = state.detail {
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            } else {
-                StepLine(state: state).font(.caption)
-            }
+            StepLine(state: state).font(.caption)
         }
         // The Smart Stack gives the card no margins of its own.
         .padding(.horizontal, 12)
@@ -157,24 +143,21 @@ private struct LockScreenView: View {
                 Spacer(minLength: 0)
                 Elapsed(state: state).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            Text(state.title).font(.headline).lineLimit(1)
-            if let detail = state.detail {
-                Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-            } else {
-                StepLine(state: state).font(.subheadline)
-            }
+            StepLine(state: state).font(.subheadline)
             if let approval = state.approval { ApprovalButtons(approval: approval).padding(.top, 4) }
         }
         .padding(16)
     }
 }
 
-/// What the session is doing now, 「正在运行命令」, while it runs: the kind of step only.
+/// Show the kind of running step, or where to read the private request when waiting.
 private struct StepLine: View {
     let state: DshActivityAttributes.ContentState
 
     var body: some View {
-        if state.phase == .running, let step = state.step {
+        if state.phase == .approval || state.phase == .question {
+            Text("打开会话查看详情").foregroundStyle(.secondary)
+        } else if state.phase == .running, let step = state.step {
             HStack(spacing: 4) {
                 if let symbol = state.stepSymbol { Image(systemName: symbol).imageScale(.small) }
                 Text(step)
