@@ -1082,6 +1082,7 @@ struct MainView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .background(TabBarAppearanceFollower())
+        .background(TabBarInkTint())
         .background(SidebarFocusFill())
         // iPhone Duo open keeps a column at its trailing edge for the bar buttons and the tab bar. The
         // system settles what goes there when the tab view is made: made folded, then opened, the
@@ -1625,15 +1626,7 @@ private struct TabBarAppearanceFollower: UIViewRepresentable {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("not used from a nib") }
 
-        /// The tab bar of this window: the tab view's controller is beside this view, not above it.
-        private var bar: UITabBar? {
-            var pending = [window?.rootViewController].compactMap { $0 }
-            while let next = pending.popLast() {
-                if let tabs = next as? UITabBarController { return tabs.tabBar }
-                pending.append(contentsOf: next.children)
-            }
-            return nil
-        }
+        private var bar: UITabBar? { tabBarController(in: window)?.tabBar }
 
         private func refresh() {
             guard let bar, bar.overrideUserInterfaceStyle == .unspecified else { return }
@@ -1643,6 +1636,60 @@ private struct TabBarAppearanceFollower: UIViewRepresentable {
             bar.layoutIfNeeded()
             bar.overrideUserInterfaceStyle = .unspecified
             bar.layoutIfNeeded()
+        }
+    }
+}
+
+/// From iOS 26 the tab bar is glass, and what is drawn on it takes the appearance of the page under
+/// it, not the app's: in dark mode over a light page (a pinned Mini App on white, a photo scrolled
+/// under the bar) the glass turns light, and its unselected items, drawn in the label colour, turn
+/// black. The selected one is drawn in the tint, and SwiftUI gives the tab view the accent resolved
+/// for the app's appearance (on the view it hosts the tab bar controller's in): dark mode's ink,
+/// near white, stayed on the light glass, nothing to read (light mode over a dark page the same, near
+/// black on dark glass). Seen on iOS 26 on the iPhone's bar at the bottom and the iPad's floating at
+/// the top, whose items take the glass's appearance as their own. The accent as the asset catalog
+/// has it holds both inks and is resolved in the traits of the view it is drawn in, so the tab bar
+/// controller's view, and the tab bar in it, get that instead, again each time something sets the
+/// resolved ink on them; inside, the tab bar, the iPad's floating one and its sidebar take it from
+/// there. Only the ink is put back: a tint given on purpose stays. In the app's own appearance it is
+/// the same ink as before. Before iOS 26 the bar is opaque and has the app's appearance.
+private struct TabBarInkTint: UIViewRepresentable {
+    func makeUIView(context: Context) -> Keeper { Keeper() }
+    func updateUIView(_ view: Keeper, context: Context) { view.attach() }
+
+    final class Keeper: UIView {
+        private weak var controller: UITabBarController?
+        private var watches: [NSKeyValueObservation] = []
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("not used from a nib") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // The tab view's controller is set up after this view is in the window.
+            DispatchQueue.main.async { [weak self] in self?.attach() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            attach()
+        }
+
+        /// Watches the tint of the tab bar controller's view and its tab bar, those of another tab
+        /// view if this one has made a new one.
+        func attach() {
+            guard #available(iOS 26.0, *), let tabs = tabBarController(in: window), tabs !== controller else { return }
+            controller = tabs
+            watches = [tabs.view, tabs.tabBar].compactMap { $0 }.map { view in
+                view.observe(\.tintColor, options: [.initial]) { view, _ in
+                    MainActor.assumeIsolated { Ink.unresolve(view) }
+                }
+            }
         }
     }
 }
@@ -1694,20 +1741,10 @@ private struct SidebarFocusFill: UIViewRepresentable {
         /// In front of SwiftUI's delegate, again if SwiftUI has set its own since. The rows the
         /// sidebar has already made are made again, through it.
         func install() {
-            guard let tabs = controller, let current = tabs.sidebar.delegate, current !== rows else { return }
+            guard let tabs = tabBarController(in: window), let current = tabs.sidebar.delegate, current !== rows else { return }
             rows.inner = current
             tabs.sidebar.delegate = rows
             for tab in tabs.tabs { tabs.sidebar.reconfigureItem(for: tab) }
-        }
-
-        /// The tab bar controller of this window: the tab view's controller is beside this view.
-        private var controller: UITabBarController? {
-            var pending = [window?.rootViewController].compactMap { $0 }
-            while let next = pending.popLast() {
-                if let tabs = next as? UITabBarController { return tabs }
-                pending.append(contentsOf: next.children)
-            }
-            return nil
         }
     }
 
@@ -1748,25 +1785,57 @@ private struct SidebarFocusFill: UIViewRepresentable {
         private static let fill = UIConfigurationColorTransformer { color in
             UIColor { traits in
                 let resolved = color.resolvedColor(with: traits)
-                return inks.contains { same(resolved, $0) } ? grey : resolved
+                return Ink.isOne(resolved) ? grey : resolved
             }
-        }
-
-        private static let inks = [UIUserInterfaceStyle.light, .dark].compactMap {
-            UIColor(named: "AccentColor")?.resolvedColor(with: UITraitCollection(userInterfaceStyle: $0))
         }
 
         /// #767676: white reads on it at 4.54:1 and black at 4.62:1, both past the 4.5 that text needs.
         private static let grey = UIColor(red: 0x76 / 255.0, green: 0x76 / 255.0, blue: 0x76 / 255.0, alpha: 1)
+    }
+}
 
-        private static func same(_ color: UIColor, _ other: UIColor) -> Bool {
-            var a: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-            var b = a
-            guard color.getRed(&a.0, green: &a.1, blue: &a.2, alpha: &a.3),
-                  other.getRed(&b.0, green: &b.1, blue: &b.2, alpha: &b.3) else { return false }
-            let near = { (x: CGFloat, y: CGFloat) in abs(x - y) < 0.5 / 255 }
-            return near(a.0, b.0) && near(a.1, b.1) && near(a.2, b.2) && near(a.3, b.3)
-        }
+/// The tab bar controller of `window`. The tab view's controller is beside the views that look for
+/// it (in its background), not above them.
+private func tabBarController(in window: UIWindow?) -> UITabBarController? {
+    var pending = [window?.rootViewController].compactMap { $0 }
+    while let next = pending.popLast() {
+        if let tabs = next as? UITabBarController { return tabs }
+        pending.append(contentsOf: next.children)
+    }
+    return nil
+}
+
+/// The accent, the ink: near black in light mode, near white in dark mode. UIKit and SwiftUI hand it
+/// over resolved, one ink or the other, so it is told apart by its value.
+private enum Ink {
+    /// As the asset catalog has it: both inks, resolved where it is drawn.
+    static let accent = UIColor(named: "AccentColor")
+
+    private static let light = UITraitCollection(userInterfaceStyle: .light)
+    private static let dark = UITraitCollection(userInterfaceStyle: .dark)
+    private static let inks = [light, dark].compactMap { accent?.resolvedColor(with: $0) }
+
+    /// One of the two inks, resolved already.
+    static func isOne(_ color: UIColor) -> Bool {
+        inks.contains { same(color, $0) }
+    }
+
+    /// The view's tint, where it is an ink resolved already, made the accent again
+    /// (`TabBarInkTint`). The accent itself is left as it is: it resolves to one ink or the other as
+    /// well, but differently in each appearance.
+    static func unresolve(_ view: UIView) {
+        guard let accent, let tint = view.tintColor,
+              same(tint.resolvedColor(with: light), tint.resolvedColor(with: dark)), isOne(tint) else { return }
+        view.tintColor = accent
+    }
+
+    private static func same(_ color: UIColor, _ other: UIColor) -> Bool {
+        var a: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var b = a
+        guard color.getRed(&a.0, green: &a.1, blue: &a.2, alpha: &a.3),
+              other.getRed(&b.0, green: &b.1, blue: &b.2, alpha: &b.3) else { return false }
+        let near = { (x: CGFloat, y: CGFloat) in abs(x - y) < 0.5 / 255 }
+        return near(a.0, b.0) && near(a.1, b.1) && near(a.2, b.2) && near(a.3, b.3)
     }
 }
 
