@@ -289,7 +289,7 @@ final class SessionModel {
                         app.requestCredentials(modelCatalog?.selection(self)?.provider == FishPocketAPI.provider ? .fishPocket : .start)
                     }
                 } else if event["data"]["reason"]["kind"].string == "completed", subagentAddress == nil, hasReply,
-                          queued.isEmpty, composer.text.isEmpty {
+                          queued.isEmpty, composer.text.isEmpty, !app.botTeam.isStandIn(session: sessionId) {
                     app.noteCompletedTurn()
                 }
             }

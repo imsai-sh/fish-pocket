@@ -776,19 +776,20 @@ final class FishPocketAccount {
     /// The chat models' rates alone, for the model list: read once the list opens, again after a
     /// few minutes, without the App Store's products. Kept as they were when the read fails.
     func loadRates() async {
-        guard let http, signedIn else { return }
+        guard http != nil, signedIn else { return }
         if let ratesRead, Date().timeIntervalSince(ratesRead) < 300, !chatRates.isEmpty { return }
-        guard let reply = try? await http.send("GET", "v1/products") else { return }
+        guard let reply = try? await sendAsUser("GET", "v1/products") else { return }
         let rates = FishPocketChatRate.all(in: reply)
         if !rates.isEmpty { chatRates = rates; ratesRead = Date() }
     }
 
     func loadPacks() async {
-        guard let http else { return }
+        guard http != nil else { return }
         do {
             // App Store product ids belong to one app: the service answers with the ids this app sells
             // them under (Fish Pocket Global's are its own), by the bundle every call names (FishPocketAPI.clientBundle).
-            let reply = try await http.send("GET", "v1/products")
+            // Sent with the account when signed in: an account in minor mode is offered nothing.
+            let reply = try await sendAsUser("GET", "v1/products")
             let rates = FishPocketChatRate.all(in: reply)
             if !rates.isEmpty { chatRates = rates; ratesRead = Date() }
             let offers = reply["products"].array.compactMap { item -> (String, Int)? in
@@ -930,6 +931,10 @@ final class FishPocketAccount {
             await transaction.finish()
             sandboxRefused = true
             if !quiet { toast = String(localized: "测试版里的购买不会扣款，也不会到账。请在 App Store 版本里购买。") }
+        } catch let error as FishPocketError where error.code == "minor" {
+            // The account is in minor mode, which buys nothing (bought elsewhere, or before it was
+            // on): left unfinished, it is credited once minor mode is off.
+            if !quiet { toast = String(localized: "未成年人模式下不能购买。这笔购买会保留，关闭未成年人模式后自动到账。") }
         } catch {
             // Left unfinished: StoreKit hands it back at the next launch or sign-in, and the
             // server's redemption is idempotent. Every consumable and subscription here is

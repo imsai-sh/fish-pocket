@@ -1099,7 +1099,10 @@ struct MainView: View {
         TabView(selection: $tab) {
             // Bot first, then 会话 (the user's order).
             Tab(value: HomeTab.bot) {
-                Group { if sessionsSideBySide { botSplit } else { botStack(openDrawer: nil) } }.tabBarEdgeForNotices()
+                Group { if sessionsSideBySide { botSplit } else { botStack(openDrawer: nil) } }
+                    // Under the mainland edition's card until an account is in.
+                    .modifier(BotAccessCover())
+                    .tabBarEdgeForNotices()
             } label: {
                 tabLabel(Text(verbatim: "Bot"), "fp.bot", custom: true)
             }
@@ -1148,6 +1151,7 @@ struct MainView: View {
     private var bottomTabLayout: some View {
         TabView(selection: $tab) {
             Group { if sessionsSideBySide { botSplit } else { botStack(openDrawer: nil) } }
+                .modifier(BotAccessCover())
                 .tabBarEdgeForNotices()
                 .tabItem { tabLabel(Text(verbatim: "Bot"), "fp.bot", custom: true) }
                 .tag(HomeTab.bot)

@@ -293,7 +293,15 @@ final class BotModel {
 
     // MARK: Team
 
-    var bots: [BotInfo] { team["bots"].array.map(BotInfo.init) }
+    /// The user's Bots: all the app shows or picks from. Not the one that stands in as the main Bot
+    /// while the user has none (`standInId`), nor one being made for that (`handingOver`).
+    var bots: [BotInfo] {
+        let all = allBots
+        guard standInId != nil || handingOver != nil else { return all }
+        return all.filter { $0.id != standInId && handingOver?.contains($0.id) != false }
+    }
+    /// Every Bot DS Bot has, the stand-in too.
+    private var allBots: [BotInfo] { team["bots"].array.map(BotInfo.init) }
     var rooms: [RoomInfo] { team["rooms"].array.map(RoomInfo.init) }
     var mainBotId: String? { team["mainBotId"].string }
     var mainBot: BotInfo? { bots.first { $0.id == mainBotId } ?? bots.first }
@@ -355,7 +363,7 @@ final class BotModel {
         return nil
     }
     /// The Bots that take the user's work first; the first is `mainBotId`.
-    var mainBotIds: [String] { team["mainBotIds"].array.compactMap(\.string) }
+    var mainBotIds: [String] { team["mainBotIds"].array.compactMap(\.string).filter { $0 != standInId } }
     func isMain(_ bot: BotInfo) -> Bool { mainBotIds.contains(bot.id) }
     /// The group list's order: pinned first, then the most recently active.
     func listOrder(_ a: RoomInfo, _ b: RoomInfo) -> Bool { listOrder(.room(a), .room(b)) }
@@ -413,7 +421,7 @@ final class BotModel {
     var chatSessions: (bots: Set<String>, groups: Set<String>) {
         var bots = Set<String>()
         var groups = Set<String>()
-        for bot in self.bots { bots.insert(bot.sessionId); bots.formUnion(bot.parts) }
+        for bot in allBots { bots.insert(bot.sessionId); bots.formUnion(bot.parts) }
         for room in rooms { groups.insert(room.sessionId); groups.formUnion(room.sessions) }
         bots.remove("")
         groups.remove("")
@@ -445,7 +453,8 @@ final class BotModel {
     func name(of room: RoomInfo) -> String {
         guard !room.named else { return room.name }
         let members = room.members.compactMap { bot($0)?.name }
-        guard !members.isEmpty else { return room.name }
+        // Every member deleted: the plugin's list is then `You` alone.
+        guard !members.isEmpty else { return String(localized: "群聊") }
         return ([String(localized: "你")] + members).joined(separator: String(localized: "、"))
     }
 
@@ -790,7 +799,10 @@ final class BotModel {
             }
             revision = value["revision"].double
             liveKey = value["liveKey"].string
-            Task { await settleBotPreset() }
+            Task {
+                await settleBotPreset()
+                await settleStandIn()
+            }
         } catch is Unreachable {
             if reachable { reachable = false }
             revision = nil
@@ -1071,15 +1083,131 @@ final class BotModel {
     /// Delete a Bot, then its chat for good (every earlier part too). Its memory and scheduled
     /// tasks go the way ds-bot deletes them: the memory folder is archived, not deleted. What it
     /// said in group chats stays there, as the group's. See `deleteForGood`.
-    func deleteBot(_ bot: BotInfo) async -> Bool {
-        await deleteForGood(name: bot.name, action: "delete-bot", id: bot.id, expect: Set(bot.chatSessions))
+    /// `gone` runs once DS Bot has let it go, before its chat is deleted for good: the page
+    /// showing it can leave then, not show it missing while the chat goes.
+    func deleteBot(_ bot: BotInfo, gone: (() -> Void)? = nil) async -> Bool {
+        await deleteForGood(name: bot.name, action: "delete-bot", id: bot.id, expect: Set(bot.chatSessions), gone: gone)
+    }
+
+    // MARK: The main Bot's place
+
+    /// The Bot that only holds the main Bot's place while the user has no Bot of their own. DS Bot
+    /// keeps every team one main Bot and deletes none, so when the user deletes their last Bot, one
+    /// is made to stand there, and the app shows it nowhere (`bots`): the list is empty, as the user
+    /// left it. As soon as the user has a Bot again it takes the place, and this one is deleted
+    /// (`settleStandIn`). DS Bot's own 隐藏 does not do: a main Bot cannot have it, and a hidden Bot
+    /// is still counted under the list.
+    private(set) var standInId: String? = UserDefaults.standard.string(forKey: BotModel.standInKey) {
+        didSet { UserDefaults.standard.set(standInId, forKey: Self.standInKey) }
+    }
+    private static let standInKey = "dsh.bot.standIn"
+    /// While a main Bot is being deleted: the Bots there were. One made meanwhile is not shown.
+    private var handingOver: Set<String>?
+    @ObservationIgnored private var settlingStandIn = false
+
+    /// The stand-in's own chat, where DS Bot has it say hello as any new Bot: nobody sees it, so it
+    /// is neither work under way nor a reply that went well.
+    func isStandIn(session id: String) -> Bool {
+        guard let standInId else { return false }
+        return id == standInId || allBots.first { $0.id == standInId }?.chatSessions.contains(id) == true
+    }
+
+    /// The user deleted every Bot: what DS Bot still has is the stand-in alone.
+    var emptied: Bool { standInId != nil && !allBots.isEmpty && bots.isEmpty }
+
+    /// Who takes the main Bot's place when `bot`, the only one, is deleted: the first of the others
+    /// in the list that may (DS Bot takes no private Bot). Nil when there is none.
+    func heir(of bot: BotInfo) -> BotInfo? {
+        guard isMain(bot), mainBotIds.count == 1 else { return nil }
+        return bots.filter { $0.id != bot.id && $0.json["private"].bool != true }
+            .sorted { $0.hidden != $1.hidden ? !$0.hidden : listOrder($0, $1) }.first
+    }
+
+    /// Delete a main Bot. DS Bot deletes none, so it steps down first: with other main Bots, just so;
+    /// as the only one, for another of the user's Bots (`heir`), or for the stand-in when there is
+    /// none. A failure before it is gone gives it its place back.
+    func deleteMainBot(_ bot: BotInfo, gone: (() -> Void)? = nil) async -> Bool {
+        handingOver = Set(allBots.map(\.id))
+        let heir = heir(of: bot)
+        do {
+            if mainBotIds.count > 1 {
+                try await call("set-main", ["id": .string(bot.id), "main": false])
+            } else {
+                let next = if let heir { heir.id } else { try await makeStandIn() }
+                try await call("set-main", ["id": .string(next), "main": true, "replace": .string(bot.id)])
+            }
+            await refreshState()
+        } catch {
+            await giveBack(bot, from: heir)
+            app.showToast(error.localizedDescription, tone: .warning)
+            return false
+        }
+        // `deleteBot` says why when it fails.
+        guard await deleteBot(bot, gone: { [weak self] in
+            self?.handingOver = nil
+            gone?()
+        }) else {
+            await giveBack(bot, from: heir)
+            return false
+        }
+        return true
+    }
+
+    private func makeStandIn() async throws -> String {
+        // A name no user would pick, as no two Bots share one: their next may well be 大肥鱼 again.
+        let name = AppLanguage.isChinese ? "默认 Bot（占位）" : "Default Bot (placeholder)"
+        if let id = standInId, allBots.contains(where: { $0.id == id }) { return id }
+        guard let id = try await call("create-bot", ["name": .string(name), "color": "deepseek", "avatar": ["shape": "whale"]])["id"].string else {
+            throw EngineError(code: "create", message: String(localized: "Bot 插件没有返回新的 Bot"), detail: .null)
+        }
+        standInId = id
+        return id
+    }
+
+    /// A main Bot's deletion did not go through: it is the main Bot again.
+    private func giveBack(_ bot: BotInfo, from heir: BotInfo?) async {
+        handingOver = nil
+        await refreshState()
+        if let heir, mainBotIds == [heir.id] {
+            _ = try? await call("set-main", ["id": .string(bot.id), "main": true, "replace": .string(heir.id)])
+        } else if standInId == nil, !mainBotIds.contains(bot.id) {
+            _ = try? await call("set-main", ["id": .string(bot.id), "main": true])
+        }
+        await refreshState()
+        await settleStandIn()
+    }
+
+    /// The user has a Bot again (made here, by the web page, or given back): it takes the main Bot's
+    /// place, and the stand-in is deleted. Run with every change of the team, so what one run could
+    /// not finish the next does.
+    func settleStandIn() async {
+        guard let id = standInId, handingOver == nil, !settlingStandIn, readOnly == nil else { return }
+        let all = allBots
+        guard !all.isEmpty else { return }
+        guard let standIn = all.first(where: { $0.id == id }) else {
+            standInId = nil
+            return
+        }
+        guard let next = bots.filter({ $0.json["private"].bool != true }).sorted(by: listOrder).first else { return }
+        settlingStandIn = true
+        defer { settlingStandIn = false }
+        let mains = team["mainBotIds"].array.compactMap(\.string)
+        if mains.contains(id) {
+            let payload: [String: JSON] = mains.count > 1
+                ? ["id": .string(id), "main": false]
+                : ["id": .string(next.id), "main": true, "replace": .string(id)]
+            guard (try? await call("set-main", .object(payload))) != nil else { return }
+        }
+        if await deleteForGood(name: standIn.name, action: "delete-bot", id: id, expect: Set(standIn.chatSessions), quiet: true, gone: nil) {
+            standInId = nil
+        }
     }
 
     /// Delete a group chat, then its chat for good (every member's part and every earlier part).
     /// Its memory is archived by ds-bot, as for a Bot; the members' own chats and memories stay.
-    func deleteRoom(_ room: RoomInfo) async -> Bool {
+    func deleteRoom(_ room: RoomInfo, gone: (() -> Void)? = nil) async -> Bool {
         await deleteForGood(name: name(of: room), action: "delete-room", id: room.id,
-                            expect: Set(room.sessions + [room.sessionId]).subtracting([""]))
+                            expect: Set(room.sessions + [room.sessionId]).subtracting([""]), gone: gone)
     }
 
     /// ds-bot deletes a Bot or a group by archiving it: its sessions are archived and no longer
@@ -1089,17 +1217,19 @@ final class BotModel {
     /// archived without being waited for, so the list is read again, for a few seconds at most,
     /// until every session it had (`expect`) has come by.
     /// The memory is left as ds-bot archived it: the app does not touch ds-bot's memory files.
-    /// What is left of the sessions (the plugin off, a failure) is said in a toast; they stay
+    /// What is left of the sessions (the plugin off, a failure) is said in a toast (not when
+    /// `quiet`: the user never saw what was deleted); they stay
     /// archived, in 设置 → 已归档会话, where they can be deleted.
-    private func deleteForGood(name: String, action: String, id: String, expect: Set<String>) async -> Bool {
+    private func deleteForGood(name: String, action: String, id: String, expect: Set<String>, quiet: Bool = false, gone: (() -> Void)?) async -> Bool {
         let before: Set<String>
         do {
             before = Set(try await archivedOutsideTeam())
             try await call(action, ["id": .string(id)])
         } catch {
-            app.showToast(error.localizedDescription, tone: .warning)
+            if !quiet { app.showToast(error.localizedDescription, tone: .warning) }
             return false
         }
+        gone?()
         await refreshState()
         var pending = Set<String>()
         var done = Set<String>()
@@ -1123,7 +1253,7 @@ final class BotModel {
             failed += max(pending.count, 1)
             pending = []
         }
-        if failed + pending.count > 0 {
+        if failed + pending.count > 0, !quiet {
             app.showToast(String(localized: "\(name)已删除，但还有聊天记录没删掉，可以在「设置 → 已归档会话」里删除") + (reason.map { "（\($0)）" } ?? ""), tone: .warning)
         }
         return true

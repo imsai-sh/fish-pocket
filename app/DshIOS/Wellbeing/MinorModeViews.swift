@@ -76,7 +76,7 @@ struct MinorModePage: View {
                     .foregroundStyle(Palette.ink)
             } footer: {
                 if ContentReports.shared.available {
-                    Text("误开了未成年人模式，或有其他问题，可以在「设置 → 关于 → 投诉举报」里联系我们。")
+                    Text("误开了未成年人模式，或有其他问题，可以在「设置 → 关于 → 投诉、举报和申诉」里联系我们。")
                 } else {
                     Text("误开了未成年人模式，或有其他问题，可以通过 App 里的「问题反馈」联系我们。")
                 }
@@ -126,7 +126,7 @@ struct MinorModePage: View {
                 } header: {
                     Text("风险提醒")
                 } footer: {
-                    Text("孩子在 Bot 聊天、群聊或通话里说到想伤害自己或被骗时，App 会显示求助电话，并在这里记一条：只记时间、在哪和哪一类，不记聊天内容，只保存在这台手机上。")
+                    Text("孩子在 Bot 聊天、群聊或通话里说到想伤害自己或被骗时，App 会显示求助电话，并在这里记一条：只记时间、在哪和哪一类，不记聊天内容。")
                 }
             }
             Section {
@@ -220,15 +220,27 @@ private struct MinorModeEffects: View {
 }
 
 /// The guardian turns minor mode on: a passcode, entered twice, the child's age, the day's limit.
-/// From the notice (`guardianFirst`) it says first that it is for the guardian.
+/// From the agreement page or before Bots (`guardianFirst`) it says first that it is for the
+/// guardian. The age is known from the question before it (`under14`), and the limit from the
+/// account when minor mode is on there already.
 struct MinorSetupPage: View {
     let guardianFirst: Bool
+    /// Under 14 by the answer given; nil: asked here.
+    let knownUnder14: Bool?
     let done: () -> Void
     @State private var code = ""
     @State private var again = ""
-    @State private var under14 = false
+    @State private var under14: Bool
     @State private var consent = false
-    @State private var limit = MinorLimit.standard
+    @State private var limit: Int
+
+    init(guardianFirst: Bool, under14: Bool? = nil, limit: Int? = nil, done: @escaping () -> Void) {
+        self.guardianFirst = guardianFirst
+        knownUnder14 = under14
+        self.done = done
+        _under14 = State(initialValue: under14 ?? false)
+        _limit = State(initialValue: limit.flatMap { $0 > 0 ? $0 : nil } ?? MinorLimit.standard)
+    }
 
     private var ready: Bool { code.count == 4 && again == code && (!under14 || consent) }
 
@@ -262,7 +274,11 @@ struct MinorSetupPage: View {
                 }
             }
             Section {
-                Toggle("孩子不满 14 周岁", isOn: $under14.animation())
+                if knownUnder14 == nil {
+                    Toggle("孩子不满 14 周岁", isOn: $under14.animation())
+                } else if under14 {
+                    LabeledContent("年龄", value: String(localized: "不满 14 周岁"))
+                }
                 if under14 {
                     Toggle("我是孩子的监护人，同意孩子在未成年人模式下使用 Fish Pocket", isOn: $consent)
                 }

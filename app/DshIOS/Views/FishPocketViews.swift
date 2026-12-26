@@ -35,9 +35,12 @@ struct SignInConsent: View {
         .animation(.default, value: nudge)
     }
 
-    /// The line with both titles linked; the translations keep the two markdown links.
     static var line: AttributedString {
-        let template = String(localized: "我已阅读并同意[《用户服务协议》](agreement)和[《隐私政策》](privacy)")
+        linked(String(localized: "我已阅读并同意[《用户服务协议》](agreement)和[《隐私政策》](privacy)"))
+    }
+
+    /// A line with both titles linked; the translations keep the two markdown links.
+    static func linked(_ template: String) -> AttributedString {
         var line = (try? AttributedString(markdown: template)) ?? AttributedString(template)
         for run in line.runs {
             guard let link = run.link else { continue }
@@ -93,7 +96,10 @@ struct GlobalEditionNote: View {
 
     var body: some View {
         if Edition.isMainland, let page = AppStoreApp.globalPage {
-            let global = Text("国际版 Fish Pocket Global").underline().foregroundStyle(Palette.ink)
+            // The name kept on one line, whatever the script: nowhere in it to break.
+            let name = String(localized: "国际版 Fish Pocket Global").replacingOccurrences(of: " ", with: "\u{00A0}")
+                .map(String.init).joined(separator: "\u{2060}")
+            let global = Text(verbatim: name).underline().foregroundStyle(Palette.ink)
             Button { openURL(page) } label: {
                 Text("非中国大陆用户，请访问\(global)。")
                     .foregroundStyle(Palette.secondary)

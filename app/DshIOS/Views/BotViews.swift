@@ -362,9 +362,30 @@ struct BotHomeView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .tabEdgesSoftened()
+        .overlay { if needle.isEmpty, app.botTeam.emptied, app.botTeam.rooms.isEmpty { emptyTeam } }
         .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索 Bot、群聊和聊天记录")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+    }
+
+    /// Every Bot deleted: the way to the next one.
+    private var emptyTeam: some View {
+        VStack(spacing: 10) {
+            BotMark(character: BotCharacter.named("star")!, color: BotInk.color("blue")!, size: 64, lively: true, seed: "star")
+                .padding(.bottom, 6)
+            Text("新建一个，它会记得你的偏好，替你做事。")
+                .font(.subheadline)
+                .foregroundStyle(Palette.secondary)
+                .multilineTextAlignment(.center)
+            Button("新建 Bot") {
+                Haptics.tap()
+                creating = .bot
+            }
+            .buttonStyle(.capsule())
+            .frame(maxWidth: 200)
+            .padding(.top, 10)
+        }
+        .padding(32)
     }
 
     // MARK: Search

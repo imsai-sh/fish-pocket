@@ -342,6 +342,8 @@ final class AppModel {
             for (name, amount) in value["counts"].object { if let amount = amount.int { counts[name] = amount } }
             return counts
         }
+        // Bots in the mainland edition wait for the Fish Pocket account (`Wellbeing.accessGate`).
+        Wellbeing.shared.attach(self)
         // While signed in, the service learns which account this install's statistics belong to.
         Telemetry.shared.account = { [weak self] in
             guard let account = self?.fishPocket, account.signedIn, let uid = account.user?.uid, !uid.isEmpty else { return nil }
@@ -381,6 +383,7 @@ final class AppModel {
             followMiniAppBackground()
             VoiceMessageSync.shared.attach(self)
             ConnectorsSync.shared.attach(self)
+            WellbeingSync.shared.attach(self)
             MinorChats.shared.attach(self)
             // Off screen the list keeps following the engine's events; the keeper only needs to
             // hear what is running now and then.

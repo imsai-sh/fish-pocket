@@ -6,10 +6,14 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// Looking after the people who talk with Bots, in the mainland edition: the notice before the
-/// first Bot chat, a reminder to rest after two hours with the Bots, a word when Bot chats run long or
-/// late, the help lines when someone says they are in danger or being scammed, and minor mode, which
-/// limits the whole app. The user's age is asked before the app opens (`PrivacyConsentView`).
+/// Looking after the people who talk with Bots, in the mainland edition: Bots only with a Fish
+/// Pocket account and an age (`accessGate`), the notice before the first Bot chat, a reminder to rest
+/// after two hours with the Bots, a word when Bot chats run long or late, the help lines when someone
+/// says they are in danger or being scammed (the account told of it, `WellbeingSync`), and minor
+/// mode, which limits the whole app. The age is asked before the app opens (`PrivacyConsentView`):
+/// 18 or over, 14 to 17, or under 14, nothing finer. Grown-ups may leave an emergency contact; for a
+/// minor the guardian's is asked for, with minor mode. What the account keeps of it all goes to and
+/// from it in `WellbeingSync`.
 /// Fish Pocket Global leaves all of it out (`applies`); what the Bots themselves are told is in the
 /// engine (`engine/plugins/ios-host/bot-care.mjs`) and holds in both editions.
 ///
@@ -86,9 +90,38 @@ final class Wellbeing {
     struct Settings: Codable, Equatable {
         /// The notice revision the user went through; 0 before the first.
         var notice = 0
+        /// Whether 18 or over: what versions before the age groups asked, and still written for them.
         var adult: Bool?
+        var age: WellbeingProfile.AgeGroup?
         var contact: Contact?
+        /// The account has had this contact (`WellbeingSync`).
+        var contactShared: Bool?
+        /// The contact was removed here, and the account has not heard of it yet.
+        var contactRemoved: Bool?
         var minor: Minor?
+        /// Chat app connections paused (`MinorChats`): by minor mode, or while Bots cannot be used.
+        var pausedChats: [String]?
+        /// Bots' scheduled tasks paused while Bots cannot be used, to resume after.
+        var pausedSchedules: [PausedSchedule]?
+        /// What changed here while signed in and has not reached the account yet (`WellbeingSync`).
+        var unsynced: Bool?
+        /// Among it, minor mode turned off by the guardian.
+        var minorOff: Bool?
+        /// The account texts the emergency contact when the help card comes up.
+        var crisisSms: Bool?
+        /// Minor mode the account has on, from another phone: set up here before Bots, with its limits.
+        var accountMinor: WellbeingProfile.Minor?
+
+        /// The age group; nil before it is known. Those who answered the older question are not
+        /// asked again: 18 or over, or a minor, under 14 as minor mode was set up.
+        var ageGroup: WellbeingProfile.AgeGroup? {
+            age ?? adult.map { $0 ? .adult : minor?.under14 == true ? .under14 : .minor }
+        }
+    }
+
+    struct PausedSchedule: Codable, Equatable {
+        var id: String
+        var sessionId: String
     }
 
     private struct Usage: Codable {
@@ -102,6 +135,12 @@ final class Wellbeing {
         var appDays: [String: Double] {
             get { appTime ?? [:] }
             set { appTime = newValue }
+        }
+        /// Seconds on a call with a Bot by day, the same days.
+        var callTime: [String: Double]?
+        var callDays: [String: Double] {
+            get { callTime ?? [:] }
+            set { callTime = newValue }
         }
         var longDayShown: String?
         var nightShown: String?
@@ -168,8 +207,13 @@ final class Wellbeing {
         case crisis, fraud
     }
 
-    /// What keeps a conversation, a Bot's chat or a group closed.
+    /// What keeps a conversation, a Bot's chat or a group closed. The first two close the whole
+    /// Bot tab too (`BotAccessCover`).
     enum Gate: Equatable {
+        /// No Fish Pocket account signed in (or its number not bound yet).
+        case signIn
+        /// The age not known, or a minor's minor mode or contact not set up.
+        case profile
         case notice, limit, night, blocked
     }
 
@@ -187,6 +231,11 @@ final class Wellbeing {
     private(set) var guardianOpenUntil: Date?
     /// The help card, by the conversation it is shown in.
     private(set) var help: [String: Help] = [:]
+    /// Conversations whose help card the account texted the emergency contact for.
+    private(set) var contactTexted: Set<String> = []
+
+    /// The app, for its Fish Pocket account (`accessGate`).
+    @ObservationIgnored private(set) weak var app: AppModel?
 
     @ObservationIgnored private var usage: Usage
     @ObservationIgnored private var appActive = false
@@ -195,10 +244,12 @@ final class Wellbeing {
     @ObservationIgnored private var botScreens: Set<String> = []
     @ObservationIgnored private var using = false
     @ObservationIgnored private var botSince: Date?
+    @ObservationIgnored private var callSince: Date?
     @ObservationIgnored private var appSince: Date?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var noticeOffered = false
     @ObservationIgnored private weak var noticeController: UIViewController?
+    @ObservationIgnored private weak var profileController: UIViewController?
     @ObservationIgnored private weak var alert: UIAlertController?
 
     // Debug builds run the clocks faster with `-dshWellbeingScale <n>`: n seconds count for each one.
@@ -229,17 +280,31 @@ final class Wellbeing {
         if UserDefaults.standard.bool(forKey: "dshResetAge") {
             Kept.delete()
             settings.adult = nil
+            settings.age = nil
             settings.contact = nil
             settings.minor = nil
+        }
+        // `-dshOldAge YES`: as a phone that answered the question before the age groups, and wrote
+        // down no contact (an earlier version's).
+        if UserDefaults.standard.bool(forKey: "dshOldAge") {
+            settings.adult = settings.adult ?? true
+            settings.age = nil
+            settings.contact = nil
         }
         #endif
         // A fresh install: the age and minor mode come back from the Keychain, which outlives the app.
         var usage = stored?.usage ?? Usage()
         if Self.applies, stored == nil, let kept = Kept.read() {
             settings.adult = kept.adult
+            settings.age = kept.age
             settings.minor = kept.minor
             // Minor mode's time of the last days too: deleting the app does not start the day afresh.
             if let minutes = kept.minutes { usage.appDays = minutes.mapValues { Double($0) * 60 } }
+        }
+        // Chat apps minor mode paused, as earlier versions kept them.
+        if let paused = settings.minor?.pausedChats, !paused.isEmpty {
+            settings.pausedChats = Array(Set((settings.pausedChats ?? []) + paused)).sorted()
+            settings.minor?.pausedChats = nil
         }
         self.settings = settings
         self.usage = usage
@@ -257,6 +322,11 @@ final class Wellbeing {
 
     // MARK: What the app reports
 
+    /// The app is up, with its Fish Pocket account.
+    func attach(_ app: AppModel) {
+        self.app = app
+    }
+
     /// The app came to the front or left it (any window).
     func scene(active: Bool) {
         guard Self.applies, appActive != active else { return }
@@ -264,6 +334,7 @@ final class Wellbeing {
         // Coming to the front is the user's doing.
         if active { lastTouch = .now }
         update()
+        WellbeingSync.shared.sceneChanged(active: active)
     }
 
     /// The screen was touched or text typed (`TouchWatcher`, and the text change notifications).
@@ -303,6 +374,10 @@ final class Wellbeing {
         guard was != .crisis, was != kind else { return }
         help[sessionId] = kind
         if minorOn { noteAlert(kind, place: Self.place(route, sessionId: sessionId, app: app)) }
+        // The account is told which kind and when, nothing of what was said, and may text the contact.
+        Task {
+            if await WellbeingSync.shared.reportCrisis(kind) { contactTexted.insert(sessionId) }
+        }
     }
 
     /// The name the guardian sees for where the help card came up.
@@ -321,10 +396,38 @@ final class Wellbeing {
     var minorOn: Bool { Self.applies && settings.minor != nil }
     var noticeDue: Bool { Self.applies && settings.notice < Self.noticeRevision }
 
+    /// What keeps Bots closed before anything else, in the mainland edition: no Fish Pocket account
+    /// (its number bound, where the service asks for one), then the age not known, or a minor's
+    /// minor mode not set up. A grown-up who answered the age question is held up by the account
+    /// alone. Read by the Bot tab (`BotAccessCover`), a Bot's chat and a group (`gate`), calls with a
+    /// Bot, and what keeps Bots working in the background (`MinorChats`). A build without the Fish
+    /// Pocket service asks no account.
+    var accessGate: Gate? {
+        guard Self.applies else { return nil }
+        #if DEBUG
+        // `-dshBotSignedIn YES`: as signed in, to try what comes after it without an account.
+        if UserDefaults.standard.bool(forKey: "dshBotSignedIn") { return profileMissing ? .profile : nil }
+        #endif
+        if let account = app?.fishPocket, account.available, !account.signedIn || account.phoneRequired { return .signIn }
+        return profileMissing ? .profile : nil
+    }
+
+    /// Bots can be used: nothing of `accessGate` stands in the way.
+    var botsOpen: Bool { accessGate == nil }
+
+    /// The age not known, or a minor (by the age, or with minor mode on in the account) without
+    /// minor mode or a guardian's number here. A grown-up's contact is theirs to give or not.
+    var profileMissing: Bool {
+        guard let group = settings.ageGroup else { return true }
+        guard group.isMinor || settings.accountMinor != nil else { return false }
+        return settings.minor == nil || settings.contact == nil
+    }
+
     /// What keeps this conversation closed, if anything: a Bot's chat or a group (`bot`), or any
     /// other, which only minor mode's day closes.
     func gate(_ route: BotRoute?, bot: Bool, app: AppModel?) -> Gate? {
         guard Self.applies else { return nil }
+        if bot, let access = accessGate { return access }
         if bot, noticeDue { return .notice }
         guard let minor = settings.minor else { return nil }
         if limitReached { return .limit }
@@ -341,6 +444,11 @@ final class Wellbeing {
 
     /// Why a call cannot start now, or nil.
     func callRefusal(botId: String?) -> String? {
+        if botId != nil, let access = accessGate {
+            return access == .signIn
+                ? String(localized: "按照相关政策，和 Bot 通话前需要先登录 Fish Pocket 账号")
+                : String(localized: "按照相关政策，和 Bot 通话前需要先在 Bot 页完成设置")
+        }
         guard let minor = settings.minor, Self.applies else { return nil }
         if limitReached { return String(localized: "今天的使用时间到了，明天再打吧") }
         if nightLocked { return String(localized: "现在是休息时间，早上 6 点以后再打吧") }
@@ -350,9 +458,10 @@ final class Wellbeing {
 
     // MARK: The notice
 
-    /// The notice, once a launch, until it is read: as the Bot pages come up.
+    /// The notice, once a launch, until it is read: as the Bot pages come up, once nothing comes
+    /// before it (`accessGate`).
     func offerNotice() {
-        guard noticeDue, !noticeOffered else { return }
+        guard noticeDue, botsOpen, !noticeOffered else { return }
         noticeOffered = true
         showNotice()
     }
@@ -373,23 +482,68 @@ final class Wellbeing {
         save()
     }
 
-    /// The user's age, asked before the app opens (or with the notice, when it was not), and if they
-    /// like someone to call in an emergency.
-    func setAge(adult: Bool, contact: Contact?) {
-        settings.adult = adult
-        if let contact { settings.contact = contact }
+    /// The age, asked before the app opens (or before Bots, when it was not), and a minor's
+    /// guardian when given with it.
+    func setAge(_ age: WellbeingProfile.AgeGroup, contact: Contact? = nil) {
+        settings.age = age
+        settings.adult = !age.isMinor
+        if age.isMinor { settings.minor?.under14 = age == .under14 }
+        if let contact {
+            settings.contact = contact
+            settings.contactShared = nil
+            settings.contactRemoved = nil
+        }
+        changedProfile()
+    }
+
+    /// What the account keeps changed here (`WellbeingSync`).
+    private func changedProfile() {
         save()
+        WellbeingSync.shared.changed()
+        MinorChats.shared.settle()
     }
 
     func closeNotice() {
         noticeController?.dismiss(animated: true)
     }
 
+    // MARK: The age and a minor's setup
+
+    /// Only from the button on the card over the Bots (`BotAccessCard`), never by itself.
+    func showProfile() {
+        guard Self.applies, profileController?.presentingViewController == nil, let top = Self.topController() else { return }
+        let controller = UIHostingController(rootView: BotProfileSheet().tint(Palette.ink))
+        controller.modalPresentationStyle = .formSheet
+        // Not swiped away halfway through minor mode's setup: its ✕ closes it.
+        controller.isModalInPresentation = true
+        profileController = controller
+        top.present(controller, animated: true)
+    }
+
+    func closeProfile() {
+        profileController?.dismiss(animated: true)
+    }
+
+    /// Given: the page goes, and the notice comes next when it has not been read.
+    func profileDone() {
+        guard let controller = profileController else { return }
+        controller.dismiss(animated: true) {
+            MainActor.assumeIsolated {
+                guard Wellbeing.shared.noticeDue, Wellbeing.shared.botsOpen else { return }
+                Wellbeing.shared.noticeOffered = true
+                Wellbeing.shared.showNotice()
+            }
+        }
+    }
+
     // MARK: Settings
 
+    /// The emergency contact, changed, or removed by a grown-up (nil).
     func setContact(_ contact: Contact?) {
         settings.contact = contact
-        save()
+        settings.contactShared = nil
+        settings.contactRemoved = contact == nil ? true : nil
+        changedProfile()
     }
 
     func enableMinor(passcode: String, under14: Bool, limit: Int) {
@@ -398,6 +552,91 @@ final class Wellbeing {
         settings.adult = false
         changedMinor()
         MinorChats.shared.settle()
+    }
+
+    // MARK: The account's copy (`WellbeingSync`)
+
+    /// What the account's copy is about, as this phone holds it.
+    var profileForAccount: WellbeingProfile.Local {
+        WellbeingProfile.Local(
+            age: settings.ageGroup,
+            contact: settings.contact.map { WellbeingProfile.Contact(name: $0.name, phone: $0.phone) },
+            contactShared: settings.contactShared == true,
+            minor: settings.minor.map { WellbeingProfile.Minor(on: true, under14: $0.under14, dailyLimitMinutes: $0.limit) })
+    }
+
+    /// The account's copy read: its age and contact, and the limits of minor mode it has on
+    /// (on here already: the limits apply; not set up here: the guardian sets it up before Bots,
+    /// `profileMissing`, with these limits).
+    func adopt(_ merged: WellbeingProfile.Merge, crisisSms: Bool) {
+        var next = settings
+        if let age = merged.age {
+            next.age = age
+            next.adult = !age.isMinor
+        }
+        next.contact = merged.contact.map { Contact(name: $0.name, phone: $0.phone) }
+        // One the account holds; one still on its way up is marked when it is there (`synced`).
+        next.contactShared = merged.contact != nil && merged.upload.contact == nil ? true : nil
+        if let minor = merged.minor, var here = next.minor {
+            here.limit = minor.dailyLimitMinutes
+            here.under14 = minor.under14
+            next.minor = here
+        }
+        next.accountMinor = merged.minor
+        next.crisisSms = crisisSms
+        guard next != settings else { return }
+        let minorChanged = next.minor != settings.minor
+        settings = next
+        if minorChanged { changedMinor(push: false) } else { save() }
+        MinorChats.shared.settle()
+    }
+
+    /// What changed here is on its way to the account: marked until it is there.
+    func markUnsynced(minorOff: Bool) {
+        settings.unsynced = true
+        if minorOff { settings.minorOff = true } else if settings.minor != nil { settings.minorOff = nil }
+        save()
+    }
+
+    /// What was changed here reached the account.
+    func synced() {
+        let shared: Bool? = settings.contact == nil ? nil : true
+        guard settings.unsynced == true || settings.minorOff == true || settings.contactRemoved == true
+                || settings.contactShared != shared else { return }
+        settings.unsynced = nil
+        settings.minorOff = nil
+        settings.contactRemoved = nil
+        settings.contactShared = shared
+        save()
+    }
+
+    /// Bot time and call time by day, the days kept, for the account.
+    var usageForAccount: (bot: [String: Double], call: [String: Double]) { (usage.days, usage.callDays) }
+
+    // MARK: Paused while Bots cannot be used (`MinorChats`)
+
+    func notePausedSchedules(_ paused: [PausedSchedule]) {
+        guard !paused.isEmpty else { return }
+        var all = settings.pausedSchedules ?? []
+        all.append(contentsOf: paused.filter { !all.contains($0) })
+        settings.pausedSchedules = all
+        save()
+    }
+
+    func takePausedSchedules() -> [PausedSchedule] {
+        let paused = settings.pausedSchedules ?? []
+        guard !paused.isEmpty else { return [] }
+        settings.pausedSchedules = nil
+        save()
+        return paused
+    }
+
+    func takePausedChats() -> [String] {
+        let paused = settings.pausedChats ?? []
+        guard !paused.isEmpty else { return [] }
+        settings.pausedChats = nil
+        save()
+        return paused
     }
 
     /// Whether `passcode` is the guardian's; a right one also opens what is kept behind it for a while.
@@ -441,11 +680,10 @@ final class Wellbeing {
         changedMinor()
     }
 
-    /// Chat app connections minor mode paused, remembered to turn back on when it ends.
+    /// Chat app connections paused, remembered to turn back on when nothing keeps them paused.
     func notePausedChats(_ ids: [String]) {
-        guard var minor = settings.minor, !ids.isEmpty else { return }
-        minor.pausedChats = Array(Set((minor.pausedChats ?? []) + ids)).sorted()
-        settings.minor = minor
+        guard !ids.isEmpty else { return }
+        settings.pausedChats = Array(Set((settings.pausedChats ?? []) + ids)).sorted()
         save()
     }
 
@@ -490,11 +728,11 @@ final class Wellbeing {
     }
 
     func disableMinor() {
-        let paused = settings.minor?.pausedChats ?? []
         settings.minor = nil
+        settings.accountMinor = nil
         guardianOpenUntil = nil
         changedMinor()
-        MinorChats.shared.resume(paused)
+        MinorChats.shared.settle()
     }
 
     /// App time on each of the last `days` days, today last.
@@ -510,11 +748,13 @@ final class Wellbeing {
     /// App time today, which minor mode limits.
     var todaySeconds: TimeInterval { usage.appDays[Self.dayKey(.now)] ?? 0 }
 
-    private func changedMinor() {
+    /// Minor mode changed: here, and in the account unless it came from there.
+    private func changedMinor(push: Bool = true) {
         save()
         writeMinorSwitch()
         refreshLimit(now: .now)
         hangUpIfOverLimit()
+        if push { WellbeingSync.shared.changed(minorOff: settings.minor == nil) }
     }
 
     // MARK: The clocks
@@ -532,9 +772,12 @@ final class Wellbeing {
         if let seconds = elapsed(since: appSince, until: calling ? now : touchedUntil) {
             usage.appDays[Self.dayKey(now), default: 0] += seconds
         }
-        // A Bot's page locked for the day or the night is not time with a Bot, nor is looking at
-        // the locked app time used.
-        let onBot = appActive && (callingBot || (operated && !botScreens.isEmpty && !locked))
+        if let seconds = elapsed(since: callSince, until: now) {
+            usage.callDays[Self.dayKey(now), default: 0] += seconds
+        }
+        // A Bot's page locked for the day or the night, or still closed (`accessGate`), is not time
+        // with a Bot, nor is looking at the locked app time used.
+        let onBot = appActive && (callingBot || (operated && !botScreens.isEmpty && !locked && botsOpen))
         let botUntil = callingBot ? now : touchedUntil
         var streak = usage.streak ?? BotStreak()
         if let seconds = elapsed(since: botSince, until: botUntil) {
@@ -545,6 +788,7 @@ final class Wellbeing {
         usage.streak = streak
         botSince = onBot ? now : nil
         appSince = using && !locked ? now : nil
+        callSince = callingBot ? now : nil
 
         if using { check(now: now, onBot: onBot) }
         save()
@@ -627,6 +871,7 @@ final class Wellbeing {
         let oldest = Self.dayKey(now.addingTimeInterval(-8 * 24 * 60 * 60))
         usage.days = usage.days.filter { $0.key >= oldest }
         usage.appDays = usage.appDays.filter { $0.key >= oldest }
+        usage.callDays = usage.callDays.filter { $0.key >= oldest }
     }
 
     private func hangUpIfOverLimit() {
@@ -740,7 +985,7 @@ final class Wellbeing {
         guard let data = try? JSONEncoder().encode(Stored(settings: settings, usage: usage)) else { return }
         try? data.write(to: Self.file, options: .atomic)
         // Minor mode's time in whole minutes: the Keychain is written once a minute of use at most.
-        let now = Kept(adult: settings.adult, minor: settings.minor,
+        let now = Kept(adult: settings.adult, age: settings.age, minor: settings.minor,
                        minutes: minorOn ? usage.appDays.mapValues { Int($0 / 60) } : nil)
         if Self.applies, now != kept {
             kept = now
@@ -750,9 +995,10 @@ final class Wellbeing {
 
     /// The age and minor mode, also in the Keychain: it stays when the app is deleted, so installing
     /// it again does not ask the age afresh or drop minor mode with its passcode, nor give back a
-    /// day's time already used. This device only, not synced.
+    /// day's time already used. This device only, not synced (the account has its own copy).
     private struct Kept: Codable, Equatable {
         var adult: Bool?
+        var age: WellbeingProfile.AgeGroup?
         var minor: Minor?
         /// Minor mode's minutes of use by day (`dayKey`), the days `Usage.appTime` keeps.
         var minutes: [String: Int]?
