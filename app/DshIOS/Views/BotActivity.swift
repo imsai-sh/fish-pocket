@@ -110,8 +110,9 @@ struct BotActivityLine: View {
         switch stage {
         case .typing: return String(localized: "正在输入")
         case .thinking:
-            // The headline of the reasoning being written, so the line moves on with it.
-            if case .reasoning(_, let text)? = model.live.last {
+            // The headline of the reasoning being written, so the line moves on with it. With
+            // 「显示思考过程」 on, the reasoning's own row above says it.
+            if !team.showsThinking, case .reasoning(_, let text)? = model.live.last {
                 let summary = ReasoningSummary.make(text, live: true)
                 if !summary.isEmpty { return summary }
             }
