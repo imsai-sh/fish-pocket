@@ -342,10 +342,11 @@ final class VoiceCall {
     private(set) var notice: Notice?
     /// Why the call could not start or had to stop; the screen offers the settings.
     private(set) var failure: String?
-    /// What the user can do about `failure` on the Fish Pocket account, offered first.
+    /// What the user can do about `failure` with the Fish Pocket account, offered first.
     private(set) var failureRemedy: Remedy?
 
-    enum Remedy { case topUp, bindPhone }
+    /// `fishPocket`: the call was on the user's own key, and Fish Pocket credits would get past it.
+    enum Remedy { case topUp, bindPhone, fishPocket }
     private(set) var ended = false
     /// Why the call ended by itself, for the screen that says it ended.
     private(set) var endReason: String?
@@ -405,7 +406,7 @@ final class VoiceCall {
 
     func start() async {
         guard let credential = VolcSpeech.shared.credential else {
-            fail(CallError.noKey.localizedDescription, kind: "no-key")
+            fail(CallError.noKey.localizedDescription, kind: "no-key", remedy: otherWay)
             return
         }
         ReadAloud.shared.stop()
@@ -536,11 +537,24 @@ final class VoiceCall {
         case .fishPocketBalance?: fail(error.localizedDescription, kind: "balance", remedy: .topUp)
         case .fishPocketPhone?: fail(error.localizedDescription, kind: "phone", remedy: .bindPhone)
         case .fishPocketSignedOut?: fail(error.localizedDescription, kind: "signed-out")
-        case .invalidKey?: fail(error.localizedDescription, kind: "invalid-key")
-        case .rejected?: fail(error.localizedDescription, kind: "key-rejected")
-        case .noQuota?: fail(error.localizedDescription, kind: "no-quota")
-        default: fail(error.localizedDescription, kind: kind)
+        case .invalidKey?: fail(error.localizedDescription, kind: "invalid-key", remedy: otherWay)
+        case .rejected?: fail(error.localizedDescription, kind: "key-rejected", remedy: otherWay)
+        case .noQuota?: fail(error.localizedDescription, kind: "no-quota", remedy: otherWay)
+        case .busy?, .server?: fail(error.localizedDescription, kind: kind, remedy: otherWay)
+        default:
+            switch error as? CallError {
+            case .synthesisRefused?, .synthesis3Refused?, .synthesis?: fail(error.localizedDescription, kind: kind, remedy: otherWay)
+            default: fail(error.localizedDescription, kind: kind)
+            }
         }
+    }
+
+    /// Fish Pocket, for a call Volcengine turned away on the user's own key, where credits can be
+    /// bought. Not in a voice the user added: those only speak on their own key.
+    private var otherWay: Remedy? {
+        guard app.fishPocket.offeredOnQuota, VolcSpeech.shared.route == .ownKey,
+              !VoiceChoices.shared.callVoice(sessionId: sessionId, botId: botId).custom else { return nil }
+        return .fishPocket
     }
 
     /// Close a call that failed.
@@ -549,12 +563,21 @@ final class VoiceCall {
     }
 
     /// Close a call that failed and open what cures it in the app, under the call's screen as it
-    /// slides away: the packs, or binding a phone number.
+    /// slides away: the packs, binding a phone number, or Fish Pocket. With credits in hand the last
+    /// moves there and calls again; before that it opens Fish Pocket, to sign in or to buy.
     func dismiss(remedying remedy: Remedy) {
         dismiss()
         switch remedy {
         case .topUp: app.fishPocket.quotaPrompt = true
         case .bindPhone: app.fishPocket.phonePrompt = true
+        case .fishPocket:
+            guard FishPocketSwitch.ready(app) else { return FishPocketSwitch.open(place: "call", app: app) }
+            guard FishPocketSwitch.moveSpeech(place: "call", app: app) else { return }
+            Task { [app, sessionId, botId, title] in
+                // After this call's screen has gone.
+                try? await Task.sleep(for: .milliseconds(450))
+                CallCenter.shared.start(sessionId: sessionId, botId: botId, title: title, app: app)
+            }
         }
     }
 

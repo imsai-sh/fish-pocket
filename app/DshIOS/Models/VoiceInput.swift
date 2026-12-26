@@ -40,7 +40,7 @@ final class VoiceInput {
         case cancelled
         case tooShort
         case empty
-        case failed(String)
+        case failed(Error)
     }
 
     /// The bar shows 按住说话 in place of the text field.
@@ -95,9 +95,9 @@ final class VoiceInput {
     /// fails while held (the hold is then over).
     func begin(live: @escaping @MainActor () -> Void,
                reachedLimit: @escaping @MainActor () -> Void,
-               failed: @escaping @MainActor (String) -> Void) async -> String? {
+               failed: @escaping @MainActor (Error) -> Void) async -> Error? {
         guard phase == .idle else { return nil }
-        guard let transcriber = makeTranscriber() else { return String(localized: "语音输入还没有设置") }
+        guard let transcriber = makeTranscriber() else { return VoiceError.notSetUp }
         // The microphone and a reply being read do not share the audio session.
         ReadAloud.shared.stop()
         self.transcriber = transcriber
@@ -136,14 +136,14 @@ final class VoiceInput {
                 failed: { [weak self] error in
                     guard let self, self.transcriber === transcriber, self.holding else { return }
                     self.cancel()
-                    failed(error.localizedDescription)
+                    failed(error)
                 }
             )
         } catch {
             // Let go while it was starting: that already ended the hold.
             guard self.transcriber === transcriber else { return nil }
             reset()
-            return error.localizedDescription
+            return error
         }
         #if DEBUG
         print("[voice] microphone started \(Int(Date.now.timeIntervalSince(pressed) * 1000)) ms after the press")
@@ -177,7 +177,7 @@ final class VoiceInput {
             return text.isEmpty ? .empty : .text(text)
         } catch {
             reset()
-            return .failed(error.localizedDescription)
+            return .failed(error)
         }
     }
 
