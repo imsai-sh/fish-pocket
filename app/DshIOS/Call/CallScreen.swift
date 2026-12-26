@@ -196,7 +196,7 @@ struct CallScreen: View {
                 header
                 if let failure = call.failure {
                     Spacer(minLength: 0)
-                    CallFailure(message: failure, remedy: call.failureRemedy, cure: call.dismiss(remedying:),
+                    CallFailure(message: failure, remedy: call.failureRemedy, ready: FishPocketSwitch.ready(app), cure: call.dismiss(remedying:),
                                 settings: { settingsOpen = true }, close: call.dismiss)
                     Spacer(minLength: 0)
                 } else {
@@ -621,6 +621,8 @@ private struct CallFailure: View {
     let message: String
     /// What cures it on the Fish Pocket account, first when there is one: the settings come second.
     let remedy: VoiceCall.Remedy?
+    /// Signed in to Fish Pocket with credits: moving there calls again at once.
+    let ready: Bool
     let cure: (VoiceCall.Remedy) -> Void
     let settings: () -> Void
     let close: () -> Void
@@ -634,12 +636,19 @@ private struct CallFailure: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .multilineTextAlignment(.center)
+            if remedy == .fishPocket {
+                Text("也可以改用 Fish Pocket：按用量扣积分，不用自己的 API Key。语音输入和朗读用的火山引擎会一起改用。")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
+                    .multilineTextAlignment(.center)
+            }
             VStack(spacing: 10) {
                 if let remedy {
                     Button { cure(remedy) } label: {
                         switch remedy {
                         case .topUp: Text("充值")
                         case .bindPhone: Text("绑定手机号")
+                        case .fishPocket: Text(ready ? "改用 Fish Pocket 并重拨" : "用 Fish Pocket 通话")
                         }
                     }
                     .buttonStyle(.capsule(height: 50))

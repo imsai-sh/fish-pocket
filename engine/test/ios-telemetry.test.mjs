@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import IosTelemetry, { CAPABILITIES, createCounts, starter, toolCounters, turnCounter } from '../plugins/ios-telemetry/index.mjs';
+import { failureMessages, imageFailure, onFishPocket } from '../plugins/ios-telemetry/image-failures.mjs';
 import { TOOLS } from '../plugins/ios-native/tools.mjs';
 import { LISTED } from '../plugins/ios-native/cli.mjs';
 
@@ -53,11 +54,12 @@ test('what started a turn comes from the message it answers', () => {
   assert.equal(starter({ kind: 'voice-call' }), undefined);
 });
 
-function plugin(dataDir) {
+function plugin(dataDir, imageGen) {
   const routes = new Map();
   const listeners = {};
   const disposers = [];
   const ctx = {
+    get: (name) => (name === 'settings' && imageGen ? { describe: () => [{ ns: 'image-gen', value: imageGen }] } : undefined),
     on: (name, listener) => { listeners[name] = listener; },
     effect: (run) => { const dispose = run(); if (typeof dispose === 'function') disposers.push(dispose); },
     connection: { fetch: { register: (route) => { routes.set(route.path, route); return () => {}; } } },
@@ -142,5 +144,43 @@ test('the totals and the switch survive in the file', () => {
   counts.flush();
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { enabled: true, counts: { 'tool.read': 3 } });
   assert.deepEqual(createCounts(file).take(true), { 'tool.read': 3 });
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('a picture that failed has one word for why (the app reads the same messages)', () => {
+  const samples = JSON.parse(fs.readFileSync(new URL('./fixtures/image-gen-failures.json', import.meta.url), 'utf8'));
+  for (const { cause, message } of samples) assert.equal(imageFailure(message), cause, message);
+  assert.equal(imageFailure(undefined), 'other');
+});
+
+test('what a batch did not make is one failure a picture', () => {
+  const text = 'Generated 1 of 3 images.\na cat — failed: 生图超时（150 秒未返回），请检查网络或代理后重试\na dog — failed: aborted before this image started\nImage prompt: a fox';
+  assert.deepEqual(failureMessages('generate_images', text, false).map(imageFailure), ['timeout', 'stopped']);
+  assert.deepEqual(failureMessages('generate_image', text, false), []);
+});
+
+test('Fish Pocket is told from the providers of the user by the channel used', () => {
+  const chosen = { provider: 'openai-compat', openaiCompatActiveChannel: 'fishpocket' };
+  assert.equal(onFishPocket({}, chosen), true);
+  assert.equal(onFishPocket({ provider: 'google' }, chosen), false);
+  assert.equal(onFishPocket({ provider: 'openai-compat', channel: 'relay' }, chosen), false);
+  assert.equal(onFishPocket({ provider: 'openai-compat', channel: 'fishpocket' }, { provider: 'google' }), true);
+  assert.equal(onFishPocket(undefined, undefined), false);
+});
+
+test('a failed picture counts by line and cause, never by its words', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ios-telemetry-'));
+  const { emit, take } = plugin(dir, { provider: 'openai-compat', openaiCompatActiveChannel: 'fishpocket' });
+  const session = { id: 's1' };
+  await take(1);
+  const fail = (callId, args, text) => {
+    emit(session, 'tool/call', { name: 'generate_image', callId, arguments: JSON.stringify(args) });
+    emit(session, 'tool/result', { message: { toolCallId: callId, toolName: 'generate_image', isError: true, content: [{ type: 'text', text }] } });
+  };
+  fail('c1', { prompt: 'a secret plan' }, 'openai image request failed (402): {"error":{"code":"insufficient_balance"}}');
+  fail('c2', { prompt: 'x', provider: 'google' }, 'generate_image requires the Google Gemini API key; configure it in Settings');
+  assert.deepEqual(await take(1), {
+    'tool.generate_image': 2, 'tool.generate_image.error': 2, 'image.failed.fish.balance': 1, 'image.failed.own.no-key': 1,
+  });
   fs.rmSync(dir, { recursive: true, force: true });
 });

@@ -632,12 +632,16 @@ struct ComposerView: View {
         }
         Task {
             // The buzz says "speak now": it waits for the microphone, not the touch.
-            let failure = await voice.begin(live: { Haptics.firm() }, reachedLimit: releaseHold) { message in
+            let failure = await voice.begin(live: { Haptics.firm() }, reachedLimit: releaseHold) { error in
                 Haptics.error()
-                app.showToast(message)
+                voiceFailed(error)
             }
-            if let failure { app.showToast(failure) }
+            if let failure { voiceFailed(failure) }
         }
+    }
+
+    private func voiceFailed(_ error: Error) {
+        VoiceInputNotice.show(error, app: app) { voiceSetup = true }
     }
 
     private func releaseHold() {
@@ -651,7 +655,7 @@ struct ComposerView: View {
             case .cancelled: break
             case .tooShort: app.showToast(String(localized: "说话时间太短"))
             case .empty: app.showToast(String(localized: "没有听清，请再说一次"))
-            case .failed(let message): app.showToast(message)
+            case .failed(let error): voiceFailed(error)
             }
         }
     }
