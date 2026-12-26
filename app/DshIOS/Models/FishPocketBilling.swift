@@ -160,21 +160,36 @@ struct FishPocketCreditEntry: Identifiable, Equatable {
 }
 
 /// One subscription on sale, as `GET /v1/products` lists it under `subscriptions`: the App Store
-/// product and the credits it grants each month. Every tier renews monthly (Go, Plus); one that
-/// renews otherwise is not offered.
+/// product and the credits it grants each month. A tier (Go, Plus) is paid by the month or by the
+/// year, a product each; one that renews otherwise is not offered.
 struct FishPocketPlanOffer: Equatable {
+    enum Period: String {
+        case month, year
+
+        /// The period in a product code: "go_yearly" is paid by the year, "go_monthly" by the month.
+        init(productCode: String) { self = productCode.hasSuffix("_yearly") ? .year : .month }
+    }
+
     let productCode: String
+    let period: Period
     let appleProductId: String
     let monthlyAllowance: Int
 
     init?(_ json: JSON) {
         guard let appleProductId = json["appleProductId"].string, !appleProductId.isEmpty,
-              json["interval"].string == "month",
+              let period = json["interval"].string.flatMap(Period.init(rawValue:)),
               let allowance = json["monthlyAllowance"].int, allowance > 0 else { return nil }
         productCode = json["productCode"].string ?? appleProductId
         self.appleProductId = appleProductId
+        self.period = period
         monthlyAllowance = allowance
     }
+
+    /// The credits of a whole paid period: a year grants twelve months' worth.
+    var periodCredits: Int { period == .year ? monthlyAllowance * 12 : monthlyAllowance }
+
+    /// The tier, the same in either period.
+    var tier: String { Self.tierName(productCode) }
 
     /// The tier's name when the App Store gives none: "go_monthly" is "Go", "plus_monthly" "Plus".
     static func tierName(_ productCode: String) -> String {
@@ -288,9 +303,29 @@ struct FishPocketSubscription: Equatable {
 
 /// The purchase page's choices, on the App Store's prices for this storefront.
 enum FishPocketPricing {
-    /// What starts chosen on the purchase page: the cheapest subscription on sale (Go), else the
+    /// What starts chosen on the purchase page: the most expensive subscription on sale, else the
     /// first pack; nil while nothing is loaded.
     static func initialChoice(plans: [(id: String, price: Decimal)], packs: [String]) -> String? {
-        plans.min { $0.price < $1.price }?.id ?? packs.first
+        plans.max { $0.price < $1.price }?.id ?? packs.first
+    }
+
+    /// How much less a credit costs in a subscription than in the pack with the cheapest credits, in
+    /// whole percent rounded down; nil without packs, or when it costs no less.
+    static func savingOverPacks(price: Decimal, credits: Int, packs: [(price: Decimal, credits: Int)]) -> Int? {
+        guard credits > 0, let pack = packs.filter({ $0.credits > 0 && $0.price > 0 }).map({ $0.price / Decimal($0.credits) }).min() else { return nil }
+        let share = NSDecimalNumber(decimal: (1 - price / Decimal(credits) / pack) * 100).doubleValue
+        let percent = Int(share.rounded(.down))
+        return percent > 0 ? percent : nil
+    }
+
+    /// What a year saves on twelve months, in whole percent rounded down: the least of any tier sold
+    /// both ways, so it holds for each. Nil when no tier is, or when a year saves nothing.
+    static func yearlySaving(_ plans: [(tier: String, period: FishPocketPlanOffer.Period, price: Decimal)]) -> Int? {
+        let savings = plans.filter { $0.period == .year }.compactMap { year -> Int? in
+            guard let month = plans.first(where: { $0.tier == year.tier && $0.period == .month }), month.price > 0 else { return nil }
+            let share = NSDecimalNumber(decimal: (1 - year.price / (month.price * 12)) * 100)
+            return Int(share.doubleValue.rounded(.down))
+        }
+        return savings.min().flatMap { $0 > 0 ? $0 : nil }
     }
 }

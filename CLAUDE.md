@@ -382,11 +382,11 @@ Bot 功能的后台是内置的 ds-bot 插件，版本锁定在 `engine/plugins/
 
 ## Fish Pocket 账号的订阅和积分明细
 
-Fish Pocket 账号除了积分包，还卖自动续期订阅（`Models/FishPocketAccount.swift`、`Views/FishPocketViews.swift`）：只有按月付的档位（Go、Plus），放在同一个订阅组里，Plus 等级高于 Go，换档由 App Store 处理（升级立即生效，降级从下次续费开始）。卖什么、多少积分、什么价都由服务端定：订阅商品来自 `/v1/products` 的 `subscriptions`（`interval` 不是 `month` 的不显示），没有这个字段时购买页和以前一样只有积分包；价格只显示 App Store 给的 `displayPrice`，档位名用 App Store 商品的显示名称，没有时按 `productCode` 的前缀（`go_monthly` → Go），代码和文案里不写死价格。
+Fish Pocket 账号除了积分包，还卖自动续期订阅（`Models/FishPocketAccount.swift`、`Views/FishPocketViews.swift`）：Go、Plus 两档，各有按月付和按年付两个商品，放在同一个订阅组里，Plus 等级高于 Go，同一档的按月、按年是同一级，换档由 App Store 处理（升级立即生效，降级、换按月按年从下次续费开始）。按年付的积分也是按月发、当月有效。卖什么、多少积分、什么价都由服务端定：订阅商品来自 `/v1/products` 的 `subscriptions`（`interval` 只认 `month`、`year`，别的不显示），没有这个字段时购买页和以前一样只有积分包；价格只显示 App Store 给的 `displayPrice`，档位名用 App Store 商品的显示名称，没有时按 `productCode` 的前缀（`go_monthly` → Go），代码和文案里不写死价格。
 
 - **没登录时只有登录页**（`FishPocketPage` 没登录的样子）：图标、标题、一句话说明，底部是登录方式和（大陆版的）「我已阅读并同意」勾选，国际版换成隐私政策和用户协议的链接。不列积分、积分包、订阅、价格和「积分能用来」，免得把还没登录的人吓走。各处的登录入口（模型列表的「登录 Fish Pocket ›」、设置、首次使用、积分用完的 `FishPocketPage(topUp:)`）都落到这一页，登录后原地换成账号页或购买页。
-- **购买页的顺序**：订阅在最上面，积分包在它下面；进来时默认选中最便宜的订阅（Go），没有订阅在卖时选第一个积分包。订阅和积分包都不带角标。
-- **审核要求写在购买处**：订阅的名字、周期、价格写在每个档位和底部按钮上，按钮下面注明每月自动续费、可在 App Store 取消。订阅说明（自动续费、怎么取消）和「恢复购买 · 隐私政策 · 用户协议（EULA，用 Apple 的标准协议）」放在整页最底部（积分包、规则和账号卡片之后），完整显示，不要挪走或折叠。「恢复购买」在页底和账号卡片里各有一个。
+- **购买页的顺序**：订阅在最上面，积分包在它下面；进来时默认选中最贵的订阅（有按年的就是按年的 Plus），没有订阅在卖时选第一个积分包。两种周期都在卖时，标题右边有「按月」「按年 · 省 X%」两个胶囊，X 按 App Store 的价格现算（各档里省得最少的那个，向下取整）；只卖一种周期时没有胶囊。同一周期里贵的排前面，带「推荐」。每一档都标「每积分比积分包便宜 X%」，和在卖的积分包里单价最低的那个比，按 App Store 的价格现算、向下取整，不便宜就不标；写「每积分」是因为订阅的积分当月作废，没用完就不一定省钱。标识只写属实的话，不写「最多用户选择」：要写先查后端各档的订阅人数。按年的档位上，实际扣的年价最醒目，折合每月的价格用小字（App Store 审核要求）。
+- **审核要求写在购买处**：订阅的名字、周期、价格写在每个档位和底部按钮上，按钮下面注明每月（每年）自动续费、可在 App Store 取消，按年的还注明积分按月发放。订阅说明（自动续费、怎么取消）和「恢复购买 · 隐私政策 · 用户协议（EULA，用 Apple 的标准协议）」放在整页最底部（积分包、规则和账号卡片之后），完整显示，不要挪走或折叠。「恢复购买」在页底和账号卡片里各有一个。
 - **购买带 `appAccountToken`**（`/v1/me` 给的，按账号生成），服务端靠它认出还没兑换过的订阅属于谁。兑换和积分包走同一个接口，`Transaction.updates` 里的续期也照此兑换；服务端回 409 表示订阅属于别的账号，直接 finish，不再每次启动重试。
 - **已有订阅时不再列出订阅商品**，只显示当前档位、每月额度、下次续费或到期时间和「管理订阅」（系统的 `manageSubscriptionsSheet`），换档、取消都在 App Store 的页面里做。
 - **「积分能用来」里对话那一行跟着服务端的模型走**（`FishPocketUses`，数据是 `/v1/products` 的 `rates`，服务端按版本给）：一个模型写它的名字和 1 积分约多少 Token；几个模型时只写个数和前两个名字，突出能随时切换，不逐个列模型和换算。购买页要简洁，以后加模型也不要在这里展开。
@@ -628,7 +628,7 @@ App 不内置图片，设置页里「微信交流群」一行是个链接，在�
 App 把使用统计直接发给 Fish Pocket 服务那边自己部署的 Umami（开源统计），用来看用户实际在用哪些功能、哪里出错，登录了的还能按账号查。`Core/Telemetry.swift` 管开关、队列和发送，`Core/TelemetryUpload.swift` 管发出去的格式（Umami 的 `POST /api/batch`），`Core/TelemetryNames.swift` 管事件名，`scripts/test-swift-units.sh` 测后两个。**只记名字、次数和时间，从不记任何人写的文字。**
 
 - **发到哪**：`<FISH_POCKET_STATS_URL>/api/batch`，用本版本在统计里的网站 ID。两个都是构建设置（`FISH_POCKET_STATS_URL`、`FISH_POCKET_STATS_WEBSITE`，写进 Info.plist 的 `FishPocketStatsURL`、`FishPocketStatsWebsite`；云端从工作流的环境变量读，本地从 `.env.local` 读，和服务地址一样）。统计地址和服务地址分开设，两个版本可以共用一套统计。有一个没带，构建就不发，设置里也没有这个开关。App 直接说 Umami 的格式，以后换统计服务要发版。
-- **默认关闭，用户自己打开**：登录页的登录按钮上面有一个「允许发送使用统计」的勾选框（`StatsConsent`，两个版本都有，不勾也能登录），和「设置 → 使用统计」是同一个开关。只有用户勾了、打开了才发，以后也别改成默认开。关掉时还没发的一起丢掉。大陆版同意隐私政策之前什么都不发（`PrivacyConsent`）。勾选框和设置里的说明都写明只记功能的使用和出错情况、不含聊天记录和用户写的内容。
+- **默认关闭，用户自己打开**：登录页的登录按钮上面有一个「允许发送使用统计」的勾选框（`StatsConsent`，两个版本都有，不勾也能登录），和「设置 → 使用统计」是同一个开关。只有用户勾了、打开了才发，以后也别改成默认开。关掉时还没发的一起丢掉。大陆版同意隐私政策之前什么都不发（`PrivacyConsent`）。勾选框只有一行，写明不含聊天和用户写的内容；只记功能的使用和出错情况这些细节写在设置里的说明和隐私政策里。
 - **用户的操作一次一条，Agent 的合并计数**：用户自己做的事用 `Telemetry.record("功能.细分")`，一次一条、带它发生的时间；页面出现在屏幕上用 `Telemetry.view`，记成 Umami 的页面浏览：窗口回到前台时的当前 Tab、每次切 Tab，以及主要页面每次出现（页面上加 `.statsPage("名字")`，名字是一个小写词，可以带 `-`）。Agent 做的事（工具调用 `tool.*`、工具出错 `tool.*.error`、命令 `cmd.*`、回合结果 `turn.*`、回合由什么开始 `turn.from.*`）在引擎里数（`engine/plugins/ios-telemetry`），见下一条。另有启动 `app.launch`、每天一次的概况 `config`（见「每天的概况」）。
 - **Agent 做的事在引擎里数**：定时任务、聊天软件发来的消息、群聊成员、Bot 的后台任务都在没人打开的会话里跑，App 看不到，所以 `ios-telemetry` 插件听所有会话的事件，按名字累计，存在 `$DSH_IOS_DATA/telemetry-counts.json`（引擎重启不丢）。App 每次发送前调 `GET /api/ios-telemetry?enabled=1` 取走总数、引擎清零，再按 `Telemetry.count` 发出去：一项一条，`count` 是次数，时间是取走的那一刻（`TelemetryUpload.counted`）。统计关着时 App 调 `?enabled=0`，引擎清掉总数、不再计数；引擎连上时也同步一次开关（`Telemetry.engineConnected`）。工具名和命令的规则只在插件里：连接器的工具一律记 `tool.mcp`，`bash` 只认插件 `COMMANDS` 里的命令和 `device` 的能力名（`engine/test/ios-telemetry.test.mjs` 查这份能力名和 `device` 的能力表一致），别的命令不记名字。`turn.from.*` 是开始这一轮的来源：`app`、`im`（聊天软件）、`api`（Bot API）、`web`（别的客户端）、`schedule`、`group`（群聊转给成员）、`team`（DS Bot 别的转交）、`subagent`、`call-idle`、`other`。
 - **什么时候发**：App 在前台时每 45 秒一次，攒满 30 条马上发，离开前台再发一次，一批最多 100 条；没网、服务停了、被限流（5xx、429）时留在手机上（Application Support 的 `telemetry-pending.json`，最多 1000 条）下次再发，别的错误（格式不对）丢掉不重发。

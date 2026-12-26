@@ -88,6 +88,50 @@
           "subscriptionGroupID": "10000010",
           "type": "RecurringSubscription",
           "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1188",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "10000013",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "每月 102,000 积分",
+              "displayName": "Plus 按年",
+              "locale": "zh_CN"
+            }
+          ],
+          "productID": "com.wsw.dshios.sub.plus.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Plus Yearly (placeholder)",
+          "subscriptionGroupID": "10000010",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "588",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "10000014",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "每月 50,000 积分",
+              "displayName": "Go 按年",
+              "locale": "zh_CN"
+            }
+          ],
+          "productID": "com.wsw.dshios.sub.go.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Go Yearly (placeholder)",
+          "subscriptionGroupID": "10000010",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
         }
       ]
     }
