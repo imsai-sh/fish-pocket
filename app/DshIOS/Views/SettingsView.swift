@@ -309,6 +309,7 @@ private struct AboutPage: View {
 /// and the user agreement and privacy policy.
 private struct MainlandAboutSections: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         if let filings = app.fishPocket.filings {
@@ -328,21 +329,44 @@ private struct MainlandAboutSections: View {
         if ContentReports.shared.available || app.fishPocket.complaints != nil {
             Section {
                 NavigationLink("我的举报") { ReportsList() }
-                if let email = app.fishPocket.complaints?.email, let url = URL(string: "mailto:\(email)") {
-                    Link(destination: url) {
+                if let email = app.fishPocket.complaints?.email {
+                    Button { write(to: email, subject: nil) } label: {
                         LabeledContent { Text(verbatim: email) } label: { Text("投诉举报邮箱") }
+                    }
+                    .foregroundStyle(Palette.ink)
+                    Button { write(to: email, subject: "Fish Pocket 申诉") } label: {
+                        LabeledContent { Text("发邮件") } label: { Text("申诉") }
                     }
                     .foregroundStyle(Palette.ink)
                 }
             } header: {
-                Text("投诉举报")
+                Text("投诉、举报和申诉")
             } footer: {
-                Text("长按 AI 的回复、生成的图片或语音消息可以举报。违法和不良信息 24 小时内处理，其他投诉 3 个工作日内给出结果。")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("长按 AI 的回复、生成的图片或语音消息可以举报。违法和不良信息 24 小时内处理，其他投诉 3 个工作日内给出结果。")
+                    if app.fishPocket.complaints != nil {
+                        Text("消息被误拦、账号被处理，或者被误认成未成年人，可以申诉，同样 3 个工作日内给出结果。")
+                    }
+                }
             }
         }
         Section {
             outbound("用户服务协议", AppLinks.userAgreement)
             outbound("隐私政策", AppLinks.privacyPolicy)
+        }
+    }
+
+    /// Starts a mail to the complaints address; with no mail app to take it, the address is copied.
+    private func write(to email: String, subject: String?) {
+        var mail = URLComponents()
+        mail.scheme = "mailto"
+        mail.path = email
+        if let subject { mail.queryItems = [URLQueryItem(name: "subject", value: subject)] }
+        guard let url = mail.url else { return }
+        openURL(url) { opened in
+            guard !opened else { return }
+            copyToPasteboard(email)
+            app.showToast(String(localized: "没有能发邮件的 App，已复制邮箱地址"))
         }
     }
 

@@ -1,6 +1,6 @@
 # 隐私政策 / Privacy Policy
 
-生效日期 / Effective: 2026-12-15
+生效日期 / Effective: 2026-12-26
 
 [中文](#中文) · [English](#english)
 
@@ -8,7 +8,7 @@
 
 Fish Pocket 是独立的开源社区项目，与深度求索（DeepSeek）不存在隶属、合作、授权或背书关系。
 
-**不登录 Fish Pocket 账号、也没有自己打开「使用统计」时，我们不收集你的数据。** 这时开发者收不到你的对话、文件、账号或使用情况。只有你选择登录 Fish Pocket 账号使用额度，打开使用统计，或者在插件市场举报插件时，才会把数据发给开发者运营的服务器，见下方「Fish Pocket 账号与额度」「使用统计」和「插件举报」。App 里没有广告、分析或第三方追踪 SDK，官方客户端的会话日志上传、消息评价、反馈和使用分析在这个版本里都已关闭。
+**不登录 Fish Pocket 账号、也没有自己打开「使用统计」时，我们不收集你的数据。** 这时开发者收不到你的对话、文件、账号或使用情况。只有你选择登录 Fish Pocket 账号（使用额度，或者在中国大陆版里使用 Bot），打开使用统计，或者在插件市场举报插件时，才会把数据发给开发者运营的服务器，见下方「Fish Pocket 账号与额度」「使用统计」和「插件举报」。App 里没有广告、分析或第三方追踪 SDK，官方客户端的会话日志上传、消息评价、反馈和使用分析在这个版本里都已关闭。
 
 ### 保存在你设备上的内容
 
@@ -36,7 +36,7 @@ Fish Pocket 是独立的开源社区项目，与深度求索（DeepSeek）不存
 
 ### Fish Pocket 账号与额度（可选）
 
-Fish Pocket 账号是可选功能，登录后可以用 App 内购买的额度调用 DeepSeek 模型。只有登录并使用这个功能时，以下数据才会发给开发者运营的 Fish Pocket 服务器：
+Fish Pocket 账号是可选功能，登录后可以用 App 内购买的额度调用 DeepSeek 模型；在中国大陆版里，使用 Bot 需要登录。只有登录并使用这个功能时，以下数据才会发给开发者运营的 Fish Pocket 服务器：
 
 - **账号信息：** 用 Apple 登录时，Apple 提供的用户标识，以及你同意分享的姓名和邮箱；用手机号登录时，你的手机号和验证码。
 - **额度与购买：** 积分余额、App Store 的购买凭证，以及每次调用的模型名称、token 用量和扣除的积分；用语音时是录音时长、念出来的字数和扣除的积分；生图时是生成的张数、尺寸、参考图张数和扣除的积分。
@@ -51,6 +51,18 @@ Fish Pocket 账号是可选功能，登录后可以用 App 内购买的额度调
 不想被保存或送审的话，可以不用 Fish Pocket 账号，改用你自己的 DeepSeek 账号、API Key 或其他模型服务商：那样消息直接发给服务商，不经过我们的服务器。
 
 登录凭证保存在本机的钥匙串里。你可以随时在「设置 → Fish Pocket 账号」退出登录，或注销账号；注销后账号无法恢复，剩余积分作废。
+
+### Bot：年龄、紧急联系人和使用时长（中国大陆版）
+
+按照相关政策，在中国大陆版里使用 Bot（私聊、群聊和语音通话）前，需要登录 Fish Pocket 账号并选择年龄段。登录只用来确认身份，Bot 仍使用你自己选择的模型服务，对话不会因为登录而经过我们的服务器（除非你选的就是 Fish Pocket 账号里的模型）。只使用普通会话的不需要这些信息，Fish Pocket Global（国际版）不收集下面这些。
+
+- **年龄段：** 已满 18 周岁、14–17 周岁或未满 14 周岁，不问具体年龄和生日。用来提供未成年人保护，以及统计年龄结构。
+- **紧急联系人：** 你填写的称呼和中国大陆手机号。未成年人必填，已满 18 周岁的可以不填。填写前请先取得对方同意。
+- **未成年人模式的设置：** 是否开启、是否不满 14 周岁、每天能用多少分钟。监护人密码只保存在你的设备上。
+- **使用时长：** 每天和 Bot 聊天、语音通话的分钟数，不含聊天内容。
+- **求助提示：** 你说到想伤害自己或者被骗时，App 会显示求助电话，并把类型和时间发给服务器，不含你说了什么。填写了紧急联系人的，我们可能通过阿里云短信服务给对方发一条提醒短信，写有你的手机号后四位，不含聊天内容，24 小时内最多一条。
+
+年龄段、紧急联系人和未成年人模式的设置保存到你注销账号为止，可以在「设置 → 安全使用」里修改；使用时长、求助提示和短信记录保存 180 天。注销账号时全部删除。它们不会出售，除法律另有规定外，也不会提供给第三方。
 
 ### 使用统计
 
@@ -74,7 +86,7 @@ Fish Pocket 账号是可选功能，登录后可以用 App 内购买的额度调
 
 ### 儿童
 
-本 App 不面向 13 岁以下的儿童。
+本 App 不面向 13 岁以下的儿童。在中国大陆版里，未满 18 周岁使用 Bot 要开启未成年人模式，由监护人设置密码和每天能用多长时间，不能购买积分和订阅；不满 14 周岁的，需要监护人阅读本政策并同意。
 
 ### 政策变更与联系方式
 
@@ -84,7 +96,7 @@ Fish Pocket 账号是可选功能，登录后可以用 App 内购买的额度调
 
 Fish Pocket is an independent open-source community project. It is not affiliated with, authorized by or endorsed by DeepSeek.
 
-**Unless you sign in to a Fish Pocket account or turn on usage statistics yourself, we do not collect your data.** Without either, the developer receives none of your conversations, files, account details or usage information. Only if you choose to sign in to Fish Pocket and use its credits, turn on usage statistics, or report a plugin in the plugin market, does the app send data to servers the developer runs; see "Fish Pocket account and credits", "Usage statistics" and "Plugin reports" below. The app contains no advertising, analytics or third-party tracking SDKs, and the official client's session log upload, message ratings, feedback and usage analytics are turned off in this build.
+**Unless you sign in to a Fish Pocket account or turn on usage statistics yourself, we do not collect your data.** Without either, the developer receives none of your conversations, files, account details or usage information. Only if you choose to sign in to Fish Pocket (to use its credits, or to use Bots in the mainland China edition), turn on usage statistics, or report a plugin in the plugin market, does the app send data to servers the developer runs; see "Fish Pocket account and credits", "Usage statistics" and "Plugin reports" below. The app contains no advertising, analytics or third-party tracking SDKs, and the official client's session log upload, message ratings, feedback and usage analytics are turned off in this build.
 
 ### What stays on your device
 
@@ -111,7 +123,7 @@ These connections happen only when you use the related feature, and the data goe
 
 ### Fish Pocket account and credits (optional)
 
-A Fish Pocket account is optional. Once signed in, you can use credits bought in the app to call DeepSeek models. Only when you sign in and use this feature is the following sent to the Fish Pocket servers the developer runs:
+A Fish Pocket account is optional. Once signed in, you can use credits bought in the app to call DeepSeek models; in the mainland China edition, using Bots requires signing in. Only when you sign in and use this feature is the following sent to the Fish Pocket servers the developer runs:
 
 - **Account details:** with Sign in with Apple, the user identifier Apple provides and the name and email you choose to share; with a phone number, your number and the verification code.
 - **Credits and purchases:** your credit balance, App Store purchase receipts, and for each request the model name, token usage and credits deducted; for voice, the length of the recording, the number of characters spoken and the credits deducted; for image generation, the number and size of the images made, the number of reference images and the credits deducted.
@@ -126,6 +138,18 @@ To offer this kind of service in mainland China, we have to pass the security as
 If you would rather they were not kept or reviewed, use your own DeepSeek account, an API key or another model provider instead of Fish Pocket credits: your messages then go straight to that provider, not through our servers.
 
 Sign-in tokens are kept in this device's Keychain. You can sign out or delete your account at any time in Settings → Fish Pocket credits; a deleted account cannot be restored and its remaining credits are forfeited.
+
+### Bots: age, emergency contact and time spent (mainland China edition)
+
+In line with the policies that apply in mainland China, using Bots (chats, group chats and voice calls) in the mainland China edition requires signing in to a Fish Pocket account and choosing your age group. Signing in only confirms who you are: Bots still use the model service you chose, and signing in does not route your conversations through our servers (unless the model you chose is one from your Fish Pocket account). Regular conversations need none of this, and Fish Pocket Global collects none of the following.
+
+- **Age group:** 18 or over, 14 to 17, or under 14. We do not ask your exact age or birthday. Used to protect minors and to count the age structure of our users.
+- **Emergency contact:** the name you give and a mainland China mobile number. Required for minors, optional for users 18 and over. Please get their consent before adding them.
+- **Minor mode settings:** whether it is on, whether the user is under 14, and how many minutes a day the app may be used. The guardian's passcode stays on your device.
+- **Time spent:** the minutes each day spent chatting and on calls with Bots, with no conversation content.
+- **Help prompts:** when you say that you want to hurt yourself or have been scammed, the app shows help line numbers and sends the servers what kind it was and when, without anything you said. If you gave an emergency contact, we may send them one text message through Alibaba Cloud's SMS service. It gives the last four digits of your phone number and contains nothing of your conversations; at most one is sent in 24 hours.
+
+Your age group, emergency contact and minor mode settings are kept until you delete your account, and you can change them in Settings → Safety. Time spent, help prompts and text message records are kept for 180 days. All of it is deleted when you delete your account. It is not sold, and is not shared with third parties except where the law requires.
 
 ### Usage statistics
 
@@ -149,7 +173,7 @@ When you open the plugin market, the app reads the list of plugins taken down fr
 
 ### Children
 
-This app is not directed at children under 13.
+This app is not directed at children under 13. In the mainland China edition, using Bots under 18 requires minor mode: a guardian sets a passcode and how long the app may be used each day, and credits and subscriptions cannot be bought. Under 14, a guardian must read this policy and consent.
 
 ### Changes and contact
 

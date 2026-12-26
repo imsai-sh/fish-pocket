@@ -3498,36 +3498,36 @@
         }
       }
     },
-    "使用前，请阅读《用户服务协议》和《隐私政策》。要点如下：" : {
+    "请阅读[《用户服务协议》](agreement)和[《隐私政策》](privacy)，同意后开始使用。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before you start, please read the User Agreement and the Privacy Policy. The main points:"
+            "value" : "Please read the [User Agreement](agreement) and the [Privacy Policy](privacy), and agree to get started."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antes de empezar, lee el Acuerdo de usuario y la Política de privacidad. Lo principal:"
+            "value" : "Lee el [Acuerdo de usuario](agreement) y la [Política de privacidad](privacy), y acéptalos para empezar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ご利用の前に「ユーザーサービス規約」と「プライバシーポリシー」をお読みください。要点は次のとおりです。"
+            "value" : "[「ユーザーサービス規約」](agreement)と[「プライバシーポリシー」](privacy)を読み、同意してから始めてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용하기 전에 사용자 서비스 약관과 개인정보 처리방침을 읽어 주세요. 주요 내용은 다음과 같습니다."
+            "value" : "[사용자 서비스 약관](agreement) 및 [개인정보 처리방침](privacy)을 읽고 동의하면 시작할 수 있습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用前，請閱讀《使用者服務協議》和《隱私權政策》。重點如下："
+            "value" : "請閱讀[《使用者服務協議》](agreement)和[《隱私權政策》](privacy)，同意後開始使用。"
           }
         }
       }
@@ -3567,40 +3567,6 @@
         }
       }
     },
-    "对话和文件保存在这台设备上" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your chats and files are kept on this device"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus conversaciones y archivos se guardan en este dispositivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会話とファイルはこのデバイスに保存されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "대화와 파일은 이 기기에 저장됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對話和檔案儲存在這台裝置上"
-          }
-        }
-      }
-    },
     "会话、工作区文件、设置和模型服务的凭证只保存在你的设备上。App 里没有广告，也没有第三方统计和追踪。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3636,74 +3602,6 @@
         }
       }
     },
-    "会话、工作区文件和设置都存在本机；日历、照片、位置等，只在你授权后读取。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions, workspace files and settings are stored on this device. Your calendar, photos, location and the like are read only after you allow it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las sesiones, los archivos del espacio de trabajo y los ajustes se guardan en este dispositivo; el calendario, las fotos, la ubicación y demás solo se leen cuando lo permites."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "セッション、ワークスペースのファイル、設定はこのデバイスに保存されます。カレンダー、写真、位置情報などは、あなたが許可したときだけ読み取ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "세션, 워크스페이스 파일, 설정은 이 기기에 저장됩니다. 캘린더, 사진, 위치 등은 허용한 뒤에만 읽습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對話、工作區檔案和設定都存在本機；行事曆、照片、位置等，只在你授權後讀取。"
-          }
-        }
-      }
-    },
-    "发给你选的模型服务" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent to the model service you choose"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se envía al servicio de modelos que elijas"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだモデルサービスに送信されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 모델 서비스로 전송됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "傳給你選的模型服務"
-          }
-        }
-      }
-    },
     "你发出的消息和附件，以及智能体为回答你读取的文件和本机数据，会发给你选择的模型服务处理。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3735,40 +3633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你傳送的訊息和附件，以及 AI 代理為回答你而讀取的檔案和本機資料，會傳給你選擇的模型服務處理。"
-          }
-        }
-      }
-    },
-    "你发出的消息和附件，以及智能体为回答你读取的文件和本机数据，会发给你选择的模型服务处理；用 Fish Pocket 账号时经 Fish Pocket 服务器转交。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The messages and attachments you send, along with the files and on-device data the agent reads to answer you, are sent to the model service you choose for processing; with a Fish Pocket account they pass through the Fish Pocket servers."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los mensajes y adjuntos que envías, junto con los archivos y los datos del dispositivo que el agente lee para responderte, se envían al servicio de modelos que elijas para procesarlos; con una cuenta de Fish Pocket, pasan por los servidores de Fish Pocket."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "送信したメッセージと添付ファイル、そしてエージェントが回答のために読み取ったファイルやデバイス上のデータは、選んだモデルサービスに送られて処理されます。Fish Pocket アカウントを使う場合は、Fish Pocket のサーバーを経由します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "보낸 메시지와 첨부 파일, 그리고 에이전트가 답하기 위해 읽은 파일과 기기 데이터는 선택한 모델 서비스로 보내져 처리됩니다. Fish Pocket 계정을 쓸 때는 Fish Pocket 서버를 거칩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你傳送的訊息和附件，以及 AI 代理為回答你而讀取的檔案和本機資料，會傳給你選擇的模型服務處理；使用 Fish Pocket 帳號時經 Fish Pocket 伺服器轉交。"
           }
         }
       }
@@ -4290,40 +4154,6 @@
         }
       }
     },
-    "回复、图片和语音都由人工智能生成，可能出错，请自己判断。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Replies, images and voice are all generated by AI and may be wrong. Please use your own judgment."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las respuestas, las imágenes y la voz las genera la IA y pueden contener errores. Usa tu propio criterio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返信、画像、音声はすべて AI が生成したもので、誤りがある場合があります。ご自身で判断してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "답변, 이미지, 음성은 모두 AI가 생성한 것이라 틀릴 수 있습니다. 스스로 판단해 주세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回覆、圖片和語音都由人工智慧生成，可能出錯，請自行判斷。"
-          }
-        }
-      }
-    },
     "回复由该服务商的模型生成，内容安全由该服务商按照它的服务协议和相关法律法规负责。请选择已经依法完成生成式人工智能服务备案的服务。" : {
       "localizations" : {
         "en" : {
@@ -4422,74 +4252,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "《隱私權政策》"
-          }
-        }
-      }
-    },
-    "点「同意，下一步」，即表示你已阅读并同意《用户服务协议》和《隐私政策》。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By tapping “Agree. Next”, you confirm that you have read and agree to the User Agreement and the Privacy Policy."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al tocar «Aceptar. Siguiente», confirmas que has leído y aceptas el Acuerdo de usuario y la Política de privacidad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「同意する。次へ」をタップすると、「ユーザーサービス規約」と「プライバシーポリシー」を読み、同意したものとみなされます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘동의. 다음’을 탭하면 사용자 서비스 약관과 개인정보 처리방침을 읽고 동의한 것으로 간주됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點「同意，下一步」，即表示你已閱讀並同意《使用者服務協議》和《隱私權政策》。"
-          }
-        }
-      }
-    },
-    "点「同意并继续」，即表示你已阅读并同意《用户服务协议》和《隐私政策》。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By tapping “Agree and Continue”, you confirm that you have read and agree to the User Agreement and the Privacy Policy."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al tocar «Aceptar y continuar», confirmas que has leído y aceptas el Acuerdo de usuario y la Política de privacidad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「同意して続ける」をタップすると、「ユーザーサービス規約」と「プライバシーポリシー」を読み、同意したものとみなされます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘동의하고 계속’을 탭하면 사용자 서비스 약관과 개인정보 처리방침을 읽고 동의한 것으로 간주됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點「同意並繼續」，即表示你已閱讀並同意《使用者服務協議》和《隱私權政策》。"
           }
         }
       }
@@ -22020,6 +21782,40 @@
         }
       }
     },
+    "先确认年龄" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm Your Age First"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero confirma tu edad"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず年齢を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 나이 확인"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先確認年齡"
+          }
+        }
+      }
+    },
     "全屏打开某个 Mini App。" : {
       "localizations" : {
         "en" : {
@@ -29147,6 +28943,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增一個捷徑。"
+          }
+        }
+      }
+    },
+    "新建一个，它会记得你的偏好，替你做事。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create one: it remembers your preferences and gets things done for you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea uno: recuerda tus preferencias y hace cosas por ti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しく作ると、あなたの好みを覚えて代わりに作業してくれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로 만들면 취향을 기억하고 대신 일을 처리해 줘요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增一個，它會記得你的偏好，替你做事。"
           }
         }
       }
@@ -44861,36 +44691,36 @@
         }
       }
     },
-    "主 Bot 接下你交代的事，再分给合适的 Bot。主 Bot 不能删除，要删先把别的 Bot 设为主 Bot。" : {
+    "主 Bot 接下你交代的事，再分给合适的 Bot。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A main Bot takes what you ask for and hands it to the right Bot. It can't be deleted; make another Bot a main Bot first."
+            "value" : "A main Bot takes what you ask for and hands it to the right Bot."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un bot principal recibe lo que pides y lo reparte al bot adecuado. No se puede eliminar; primero haz principal a otro bot."
+            "value" : "Un bot principal recibe lo que pides y lo reparte al bot adecuado."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メイン Bot は依頼を受けて、適切な Bot に振り分けます。メイン Bot は削除できません。削除するには、先に別の Bot をメイン Bot にしてください。"
+            "value" : "メイン Bot は依頼を受けて、適切な Bot に振り分けます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메인 Bot은 요청을 받아 알맞은 Bot에게 나눠 줘요. 메인 Bot은 삭제할 수 없으니, 삭제하려면 먼저 다른 Bot을 메인 Bot으로 지정하세요."
+            "value" : "메인 Bot은 요청을 받아 알맞은 Bot에게 나눠 줘요."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主 Bot 接下你交代的事，再分給合適的 Bot。主 Bot 無法刪除，要刪除先把別的 Bot 設為主 Bot。"
+            "value" : "主 Bot 接下你交代的事，再分給合適的 Bot。"
           }
         }
       }
@@ -50079,6 +49909,40 @@
         }
       }
     },
+    "修改年龄要输入监护人密码" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing the age needs the guardian passcode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cambiar la edad hace falta el código del tutor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年齢を変更するには保護者のパスコードが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이를 바꾸려면 보호자 비밀번호가 필요합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改年齡要輸入監護人密碼"
+          }
+        }
+      }
+    },
     "修改日程" : {
       "localizations" : {
         "en" : {
@@ -52149,40 +52013,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先選一個 Bot"
-          }
-        }
-      }
-    },
-    "先选择你的年龄" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Your Age First"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primero elige tu edad"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に年齢を選んでください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "먼저 나이를 선택해 주세요"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先選擇你的年齡"
           }
         }
       }
@@ -55558,74 +55388,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "憑證名稱"
-          }
-        }
-      }
-    },
-    "出现安全风险时方便联系：在聊天里说到想伤害自己或被骗时，可以一键拨打。只保存在这台手机上。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Someone to reach if you're at risk: when a chat turns to wanting to hurt yourself or being scammed, you can call them with one tap. Kept only on this phone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguien a quien llamar si estás en riesgo: cuando en un chat hablas de hacerte daño o de una estafa, puedes llamarle con un toque. Solo se guarda en este teléfono."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "危険なときの連絡先です。チャットで自分を傷つけたい気持ちや詐欺の話が出たとき、ワンタップで電話できます。この端末にだけ保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위험할 때 연락할 사람입니다. 채팅에서 자신을 해치고 싶다거나 사기를 당했다는 이야기가 나오면 한 번에 전화할 수 있습니다. 이 휴대폰에만 저장됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出現安全風險時方便聯絡：在聊天裡說到想傷害自己或被騙時，可以一鍵撥打。只儲存在這支手機上。"
-          }
-        }
-      }
-    },
-    "出现安全风险时方便联系：在聊天里说到想伤害自己或被骗时，可以一键拨打。只保存在这台手机上，可以不填。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Someone to reach if you're at risk: when a chat turns to wanting to hurt yourself or being scammed, you can call them with one tap. Kept only on this phone. Optional."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguien a quien llamar si estás en riesgo: cuando en un chat hablas de hacerte daño o de una estafa, puedes llamarle con un toque. Solo se guarda en este teléfono. Es opcional."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "危険なときの連絡先です。チャットで自分を傷つけたい気持ちや詐欺の話が出たとき、ワンタップで電話できます。この端末にだけ保存されます。入力しなくてもかまいません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위험할 때 연락할 사람입니다. 채팅에서 자신을 해치고 싶다거나 사기를 당했다는 이야기가 나오면 한 번에 전화할 수 있습니다. 이 휴대폰에만 저장되며, 입력하지 않아도 됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出現安全風險時方便聯絡：在聊天裡說到想傷害自己或被騙時，可以一鍵撥打。只儲存在這支手機上，可以不填。"
           }
         }
       }
@@ -68422,40 +68184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "孩子未滿 14 歲"
-          }
-        }
-      }
-    },
-    "孩子在 Bot 聊天、群聊或通话里说到想伤害自己或被骗时，App 会显示求助电话，并在这里记一条：只记时间、在哪和哪一类，不记聊天内容，只保存在这台手机上。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the child talks about wanting to hurt themselves or being scammed in a Bot chat, group chat or call, the app shows helplines and notes it here: only the time, where, and which kind. Nothing of the chat is kept, and it stays only on this phone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el menor habla de hacerse daño o de una estafa en un chat con un Bot, un grupo o una llamada, la app muestra teléfonos de ayuda y lo anota aquí: solo la hora, dónde y de qué tipo. No se guarda nada del chat y solo se queda en este teléfono."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "お子さんが Bot とのチャット、グループチャット、通話で自分を傷つけたい気持ちや詐欺の話をすると、アプリは相談窓口を表示し、ここに記録します。記録するのは時刻、場所、種類だけで、チャットの内容は記録せず、この端末にだけ保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아이가 Bot 채팅, 그룹 채팅, 통화에서 자신을 해치고 싶다거나 사기를 당했다는 이야기를 하면 앱이 도움 전화를 보여 주고 여기에 기록합니다. 시간, 장소, 종류만 기록하고 채팅 내용은 기록하지 않으며, 이 휴대폰에만 저장됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "孩子在 Bot 聊天、群組或通話裡說到想傷害自己或被騙時，App 會顯示求助電話，並在這裡記一筆：只記時間、在哪和哪一類，不記聊天內容，只儲存在這支手機上。"
           }
         }
       }
@@ -83532,36 +83260,138 @@
         }
       }
     },
-    "投诉举报" : {
+    "投诉、举报和申诉" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complaints and reports"
+            "value" : "Complaints, reports and appeals"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quejas y reportes"
+            "value" : "Quejas, reportes y apelaciones"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "苦情と報告"
+            "value" : "苦情・報告・異議申し立て"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "불만 및 신고"
+            "value" : "불만, 신고 및 이의 제기"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投訴與檢舉"
+            "value" : "投訴、檢舉與申訴"
+          }
+        }
+      }
+    },
+    "申诉" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appeal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apelación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "異議申し立て"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이의 제기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申訴"
+          }
+        }
+      }
+    },
+    "没有能发邮件的 App，已复制邮箱地址" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No app can send email, so the address was copied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna app para enviar correo; se copió la dirección"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールを送れる App がないため、アドレスをコピーしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일을 보낼 수 있는 앱이 없어 주소를 복사했어요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有能寄送郵件的 App，已拷貝電子郵件地址"
+          }
+        }
+      }
+    },
+    "消息被误拦、账号被处理，或者被误认成未成年人，可以申诉，同样 3 个工作日内给出结果。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If a message was blocked by mistake, action was taken on your account, or you were taken for a minor, you can appeal. You’ll get an answer within 3 working days as well."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si un mensaje se bloqueó por error, se tomaron medidas sobre tu cuenta o se te consideró menor de edad por error, puedes apelar. También recibirás respuesta en 3 días hábiles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージが誤ってブロックされた、アカウントに措置が取られた、誤って未成年と判断された場合は、異議を申し立てることができます。こちらも 3 営業日以内に結果をお知らせします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지가 잘못 차단되었거나, 계정에 조치가 취해졌거나, 미성년자로 잘못 분류되었다면 이의를 제기할 수 있어요. 역시 영업일 기준 3일 안에 결과를 알려 드려요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訊息被誤攔、帳號被處理，或者被誤認成未成年人，可以申訴，同樣會在 3 個工作天內給出結果。"
           }
         }
       }
@@ -96801,36 +96631,36 @@
         }
       }
     },
-    "未满 18 周岁" : {
+    "未满 14 周岁" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under 18"
+            "value" : "Under 14"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menor de 18 años"
+            "value" : "Menos de 14"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "18歳未満"
+            "value" : "14歳未満"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "만 18세 미만"
+            "value" : "만 14세 미만"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未滿 18 歲"
+            "value" : "未滿 14 歲"
           }
         }
       }
@@ -124469,6 +124299,40 @@
         }
       }
     },
+    "请监护人完成设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask a Guardian to Finish Setup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a un tutor que termine la configuración"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護者に設定してもらってください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보호자에게 설정을 요청하세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請監護人完成設定"
+          }
+        }
+      }
+    },
     "请监护人来设置" : {
       "localizations" : {
         "en" : {
@@ -149617,6 +149481,40 @@
         }
       }
     },
+    "14–17 周岁" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14–17"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14–17 años"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14〜17歳"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만 14–17세"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14–17 歲"
+          }
+        }
+      }
+    },
     "在 App 内购买额度，按用量扣费。" : {
       "localizations" : {
         "en" : {
@@ -149681,6 +149579,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Bot 聊天、群組或通話中提到想傷害自己、被騙時，輸入框上方也會出現這些電話。"
+          }
+        }
+      }
+    },
+    "在 Bot 聊天里说到想伤害自己或被骗时，可以一键打给 TA；必要时我们也可能发短信提醒 TA，短信不含聊天内容。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you mention wanting to hurt yourself or being scammed in a Bot chat, you can call them with one tap. If needed, we may also send them a text, which won’t include anything from your chats."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si en un chat con un Bot dices que quieres hacerte daño o que te han estafado, puedes llamar a esta persona con un toque. Si hace falta, también podemos enviarle un SMS, sin nada de tus chats."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot とのチャットで自分を傷つけたい、だまされたと話したとき、ワンタップでこの人に電話できます。必要に応じて SMS でお知らせすることもありますが、チャットの内容は含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot과의 채팅에서 자신을 해치고 싶다거나 사기를 당했다고 말하면 한 번 탭해서 이 사람에게 전화할 수 있습니다. 필요하면 문자로 알릴 수도 있으며, 문자에는 채팅 내용이 포함되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Bot 聊天裡說到想傷害自己或被騙時，可以一鍵打給對方；必要時我們也可能傳簡訊提醒對方，簡訊不含聊天內容。"
           }
         }
       }
@@ -164366,36 +164298,36 @@
         }
       }
     },
-    "误开了未成年人模式，或有其他问题，可以在「设置 → 关于 → 投诉举报」里联系我们。" : {
+    "误开了未成年人模式，或有其他问题，可以在「设置 → 关于 → 投诉、举报和申诉」里联系我们。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If minor mode was turned on by mistake, or for anything else, contact us in Settings → About → Complaints and reports."
+            "value" : "If minor mode was turned on by mistake, or for anything else, contact us in Settings → About → Complaints, reports and appeals."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si el modo para menores se activó por error, o para cualquier otra cosa, contáctanos en Configuración → Acerca de → Quejas y reportes."
+            "value" : "Si el modo para menores se activó por error, o para cualquier otra cosa, contáctanos en Configuración → Acerca de → Quejas, reportes y apelaciones."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未成年者モードを誤ってオンにした場合やその他の問題は、「設定 → 情報 → 苦情と報告」からご連絡ください。"
+            "value" : "未成年者モードを誤ってオンにした場合やその他の問題は、「設定 → 情報 → 苦情・報告・異議申し立て」からご連絡ください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "실수로 미성년자 모드를 켰거나 다른 문제가 있으면 ‘설정 → 정보 → 불만 및 신고’에서 연락해 주세요."
+            "value" : "실수로 미성년자 모드를 켰거나 다른 문제가 있으면 ‘설정 → 정보 → 불만, 신고 및 이의 제기’에서 연락해 주세요."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "誤開了未成年人模式，或有其他問題，可以在「設定 → 關於 → 投訴與檢舉」裡聯絡我們。"
+            "value" : "誤開了未成年人模式，或有其他問題，可以在「設定 → 關於 → 投訴、檢舉與申訴」裡聯絡我們。"
           }
         }
       }
@@ -166005,6 +165937,176 @@
         }
       }
     },
+    "按照相关政策，使用 Bot 前需要确认你的年龄。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under applicable policies, please confirm your age before using Bots."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según las normas aplicables, confirma tu edad antes de usar los Bots."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する規定により、Bot を使う前に年齢の確認が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 정책에 따라 Bot을 사용하기 전에 나이를 확인해야 합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依照相關政策，使用 Bot 前需要確認你的年齡。"
+          }
+        }
+      }
+    },
+    "按照相关政策，使用 Bot 需要先登录。登录只用来确认身份，Bot 仍使用你选择的模型服务。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under applicable policies, using Bots requires signing in. Signing in only confirms who you are: Bots still use the model service you chose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según las normas aplicables, para usar los Bots tienes que iniciar sesión. Solo sirve para confirmar tu identidad: los Bots siguen usando el servicio de modelos que elegiste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する規定により、Bot を使うにはサインインが必要です。サインインは本人確認のためだけで、Bot は引き続きあなたが選んだモデルサービスを使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 정책에 따라 Bot을 사용하려면 로그인해야 합니다. 로그인은 본인 확인에만 쓰이며, Bot은 계속 직접 고른 모델 서비스를 사용합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依照相關政策，使用 Bot 需要先登入。登入只用來確認身分，Bot 仍使用你選擇的模型服務。"
+          }
+        }
+      }
+    },
+    "按照相关政策，和 Bot 通话前需要先在 Bot 页完成设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under applicable policies, finish setup on the Bot page before calling a Bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según las normas aplicables, termina la configuración en la página Bot antes de llamar a un Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する規定により、Bot と通話する前に Bot ページで設定を完了してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 정책에 따라 Bot과 통화하기 전에 Bot 페이지에서 설정을 마쳐야 합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依照相關政策，和 Bot 通話前需要先在 Bot 頁完成設定"
+          }
+        }
+      }
+    },
+    "按照相关政策，和 Bot 通话前需要先登录 Fish Pocket 账号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under applicable policies, sign in to your Fish Pocket account before calling a Bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según las normas aplicables, inicia sesión en tu cuenta de Fish Pocket antes de llamar a un Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する規定により、Bot と通話する前に Fish Pocket アカウントにサインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 정책에 따라 Bot과 통화하기 전에 Fish Pocket 계정에 로그인해야 합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依照相關政策，和 Bot 通話前需要先登入 Fish Pocket 帳號"
+          }
+        }
+      }
+    },
+    "按照相关政策，未满 18 周岁使用 Bot，需要监护人开启未成年人模式，并留下监护人或紧急联系人的手机号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under applicable policies, if you’re under 18, a guardian needs to turn on Minor Mode and leave a mobile number for a guardian or emergency contact before you use Bots."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según las normas aplicables, si tienes menos de 18 años, un tutor debe activar el modo para menores y dejar el móvil de un tutor o contacto de emergencia antes de que uses los Bots."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する規定により、18歳未満の方が Bot を使うには、保護者が未成年者モードをオンにし、保護者または緊急連絡先の携帯電話番号を入力する必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 정책에 따라 만 18세 미만이 Bot을 사용하려면 보호자가 미성년자 모드를 켜고 보호자 또는 긴급 연락처의 휴대폰 번호를 남겨야 합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依照相關政策，未滿 18 歲使用 Bot，需要監護人開啟未成年人模式，並留下監護人或緊急聯絡人的手機號碼。"
+          }
+        }
+      }
+    },
     "按照国家有关规定，使用生成式人工智能服务需要绑定手机号。" : {
       "localizations" : {
         "en" : {
@@ -167592,6 +167694,40 @@
         }
       }
     },
+    "DS Bot 官方也不支持删除主 Bot，由 App 先换掉主 Bot 再删除，同样可能造成数据错误或数据冲突。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Bot doesn’t officially support deleting the main Bot either. The app replaces the main Bot first and then deletes it, which may also cause data errors or data conflicts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Bot tampoco admite oficialmente eliminar el bot principal. La app primero lo sustituye y después lo elimina, lo que también puede causar errores o conflictos en los datos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Bot はメイン Bot の削除も公式にはサポートしていません。App がメイン Bot を別のものに切り替えてから削除するため、同じくデータの誤りやデータの競合を引き起こす可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Bot은 메인 Bot 삭제도 공식적으로 지원하지 않아요. 앱이 메인 Bot을 먼저 바꾼 뒤 삭제하므로, 마찬가지로 데이터 오류나 데이터 충돌이 생길 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Bot 官方也不支援刪除主 Bot，由 App 先換掉主 Bot 再刪除，同樣可能造成資料錯誤或資料衝突。"
+          }
+        }
+      }
+    },
     "%@这个功能由 App 内置的第三方插件和 App 自己的代码完成，可能造成数据错误或数据冲突；DSH 或 DS Bot 升级后，还可能和它不兼容。" : {
       "localizations" : {
         "en" : {
@@ -168208,40 +168344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對話還在執行，停下後再刪除"
-          }
-        }
-      }
-    },
-    "会话：长按会话或点开会话的标题，选「删除会话」；已归档的在「已归档会话」里永久删除。Bot：在它的资料页底部删除，和它的私聊一起删除。Fish Pocket 账号：在账号页底部注销，剩余积分作废。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions: long-press a session or tap its title, then choose Delete Session; archived ones are deleted permanently in Archived Sessions. Bots: delete at the bottom of the Bot’s profile, together with its direct chat. Fish Pocket account: delete it at the bottom of the account page; any remaining credits are forfeited."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sesiones: mantén pulsada una sesión o toca su título y elige Eliminar sesión; las archivadas se eliminan definitivamente en Sesiones archivadas. Bots: elimínalos al final de su perfil, junto con su chat directo. Cuenta de Fish Pocket: elimínala al final de la página de la cuenta; los créditos restantes se pierden."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "セッション：セッションを長押しするかタイトルをタップして「セッションを削除」を選びます。アーカイブ済みのものは「アーカイブ済みのセッション」で完全に削除します。Bot：プロフィールページの一番下で、個別チャットと一緒に削除します。Fish Pocket アカウント：アカウントページの一番下で削除します。残りのクレジットは失効します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "세션: 세션을 길게 누르거나 제목을 탭한 뒤 '세션 삭제'를 고르세요. 보관된 세션은 '보관된 세션'에서 영구 삭제하세요. Bot: 프로필 페이지 맨 아래에서 1:1 채팅과 함께 삭제하세요. Fish Pocket 계정: 계정 페이지 맨 아래에서 삭제하세요. 남은 크레딧은 사라집니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對話：長按對話或點開對話的標題，選「刪除對話」；已封存的在「已封存的對話」裡永久刪除。Bot：在它的資料頁底部刪除，和它的私訊一起刪除。Fish Pocket 帳號：在帳號頁底部刪除，剩餘積分作廢。"
           }
         }
       }
@@ -169806,6 +169908,686 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這一輪沒有回覆，可以再傳一次"
+          }
+        }
+      }
+    },
+    "不满 14 周岁" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under 14"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menor de 14 años"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14歳未満"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만 14세 미만"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未滿 14 歲"
+          }
+        }
+      }
+    },
+    "会话：长按会话或点开会话的标题，选「删除会话」；已归档的在「已归档会话」里永久删除。Bot 和群聊：在资料页底部「清空聊天记录」或删除，目前清空聊天记录也会连同 Bot 或群聊一起删除。Fish Pocket 账号：在账号页底部注销，剩余积分作废。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions: long-press a session or tap its title, then choose Delete Session; archived ones are deleted permanently in Archived Sessions. Bots and group chats: use Clear Chat History or delete at the bottom of the profile; for now, clearing the chat history also deletes the Bot or group chat. Fish Pocket account: delete it at the bottom of the account page; any remaining credits are forfeited."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiones: mantén pulsada una sesión o toca su título y elige Eliminar sesión; las archivadas se eliminan definitivamente en Sesiones archivadas. Bots y grupos: usa Borrar historial del chat o elimínalos al final del perfil; por ahora, borrar el historial también elimina el Bot o el grupo. Cuenta de Fish Pocket: elimínala al final de la página de la cuenta; los créditos restantes se pierden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッション：セッションを長押しするかタイトルをタップして「セッションを削除」を選びます。アーカイブ済みのものは「アーカイブ済みのセッション」で完全に削除します。Bot とグループチャット：プロフィールページの一番下で「チャット履歴を消去」するか削除します。現在、チャット履歴を消去すると Bot やグループチャットも一緒に削除されます。Fish Pocket アカウント：アカウントページの一番下で削除します。残りのクレジットは失効します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션: 세션을 길게 누르거나 제목을 탭한 뒤 '세션 삭제'를 고르세요. 보관된 세션은 '보관된 세션'에서 영구 삭제하세요. Bot과 그룹 채팅: 프로필 페이지 맨 아래에서 '채팅 기록 지우기'를 하거나 삭제하세요. 지금은 채팅 기록을 지우면 Bot이나 그룹 채팅도 함께 삭제됩니다. Fish Pocket 계정: 계정 페이지 맨 아래에서 삭제하세요. 남은 크레딧은 사라집니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對話：長按對話或點開對話的標題，選「刪除對話」；已封存的在「已封存的對話」裡永久刪除。Bot 和群組：在資料頁底部「清除聊天記錄」或刪除，目前清除聊天記錄也會連同 Bot 或群組一起刪除。Fish Pocket 帳號：在帳號頁底部刪除，剩餘積分作廢。"
+          }
+        }
+      }
+    },
+    "孩子在 Bot 聊天、群聊或通话里说到想伤害自己或被骗时，App 会显示求助电话，并在这里记一条：只记时间、在哪和哪一类，不记聊天内容。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the child talks about wanting to hurt themselves or being scammed in a Bot chat, group chat or call, the app shows helplines and notes it here: only the time, where, and which kind. Nothing of the chat is kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el menor habla de hacerse daño o de una estafa en un chat con un Bot, un grupo o una llamada, la app muestra teléfonos de ayuda y lo anota aquí: solo la hora, dónde y de qué tipo. No se guarda nada del chat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お子さんが Bot とのチャット、グループチャット、通話で自分を傷つけたい気持ちや詐欺の話をすると、アプリは相談窓口を表示し、ここに記録します。記録するのは時刻、場所、種類だけで、チャットの内容は記録しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아이가 Bot 채팅, 그룹 채팅, 통화에서 자신을 해치고 싶다거나 사기를 당했다는 이야기를 하면 앱이 도움 전화를 보여 주고 여기에 기록합니다. 시간, 장소, 종류만 기록하고 채팅 내용은 기록하지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "孩子在 Bot 聊天、群組或通話裡說到想傷害自己或被騙時，App 會顯示求助電話，並在這裡記一筆：只記時間、在哪和哪一類，不記聊天內容。"
+          }
+        }
+      }
+    },
+    "已发短信提醒%@，短信不含聊天内容。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text was sent to %@. It doesn’t include anything from the chat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envió un SMS a %@. No incluye nada del chat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@にSMSでお知らせしました。チャットの内容は含まれていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에게 문자를 보냈습니다. 채팅 내용은 포함되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已傳簡訊提醒%@，簡訊不含聊天內容。"
+          }
+        }
+      }
+    },
+    "清空「%@」的聊天记录？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the Chat History of “%@”?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar el historial de chat de «%@»?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のチャット履歴を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@'의 채팅 기록을 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除「%@」的聊天記錄？"
+          }
+        }
+      }
+    },
+    "清空和%@的聊天记录？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Your Chat History with %@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar tu historial de chat con %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@とのチャット履歴を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@와의 채팅 기록을 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除和%@的聊天記錄？"
+          }
+        }
+      }
+    },
+    "清空聊天记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Chat History"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar historial del chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャット履歴を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 기록 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除聊天記錄"
+          }
+        }
+      }
+    },
+    "登录后使用 Bot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In to Use Bots"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión para usar los Bots"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインして Bot を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하고 Bot 사용하기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入後使用 Bot"
+          }
+        }
+      }
+    },
+    "监护人或紧急联系人" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardian or Emergency Contact"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor o contacto de emergencia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護者または緊急連絡先"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보호자 또는 긴급 연락처"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監護人或緊急聯絡人"
+          }
+        }
+      }
+    },
+    "监护人或紧急联系人（选填）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardian or Emergency Contact (Optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor o contacto de emergencia (opcional)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護者または緊急連絡先（任意）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보호자 또는 긴급 연락처 (선택)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監護人或緊急聯絡人（選填）"
+          }
+        }
+      }
+    },
+    "目前清空聊天记录会连同这个 Bot 一起删除。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, clearing the chat history also deletes this Bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora, borrar el historial del chat también elimina este Bot."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、チャット履歴を消去するとこの Bot も一緒に削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 채팅 기록을 지우면 이 Bot도 함께 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前清除聊天記錄會連同這個 Bot 一起刪除。"
+          }
+        }
+      }
+    },
+    "目前清空聊天记录会连同这个 Bot 一起删除，删除后不能恢复。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, clearing the chat history also deletes this Bot, and it can’t be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora, borrar el historial del chat también elimina este Bot, y no se puede deshacer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、チャット履歴を消去するとこの Bot も一緒に削除され、元に戻せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 채팅 기록을 지우면 이 Bot도 함께 삭제되며 되돌릴 수 없습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前清除聊天記錄會連同這個 Bot 一起刪除，刪除後無法復原。"
+          }
+        }
+      }
+    },
+    "目前清空聊天记录会连同这个群聊一起删除。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, clearing the chat history also deletes this group chat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora, borrar el historial del chat también elimina este grupo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、チャット履歴を消去するとこのグループチャットも一緒に削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 채팅 기록을 지우면 이 그룹 채팅도 함께 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前清除聊天記錄會連同這個群組一起刪除。"
+          }
+        }
+      }
+    },
+    "目前清空聊天记录会连同这个群聊一起删除，删除后不能恢复。\n\n群记忆和定时任务也会移除。成员 Bot 自己的私聊和记忆不受影响。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, clearing the chat history also deletes this group chat, and it can’t be undone.\n\nThe group’s memory and scheduled tasks are removed too. The member Bots’ own direct chats and memories aren’t affected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora, borrar el historial también elimina este grupo, y no se puede deshacer.\n\nTambién se quitan la memoria y las tareas programadas del grupo. Los chats directos y la memoria de los Bots miembros no se ven afectados."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、チャット履歴を消去するとこのグループチャットも一緒に削除され、元に戻せません。\n\nグループの記憶とスケジュールタスクも削除されます。メンバーの Bot 自身の個別チャットと記憶には影響しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 채팅 기록을 지우면 이 그룹 채팅도 함께 삭제되며 되돌릴 수 없습니다.\n\n그룹 기억과 예약 작업도 제거됩니다. 멤버 Bot의 1:1 채팅과 기억에는 영향이 없습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前清除聊天記錄會連同這個群組一起刪除，刪除後無法復原。\n\n群組記憶和排程任務也會移除。成員 Bot 自己的私訊和記憶不受影響。"
+          }
+        }
+      }
+    },
+    "称呼，比如家人或朋友" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, e.g. a family member or friend"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre, p. ej. un familiar o amigo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呼び名（例：家族や友人）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호칭 (예: 가족이나 친구)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稱呼，例如家人或朋友"
+          }
+        }
+      }
+    },
+    "绑定手机号后使用 Bot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link a Phone Number to Use Bots"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincula un número de teléfono para usar los Bots"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電話番号を登録して Bot を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전화번호를 등록하고 Bot 사용하기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "綁定手機號碼後使用 Bot"
+          }
+        }
+      }
+    },
+    "请填写 11 位中国大陆手机号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an 11-digit mainland China mobile number"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce un número móvil de China continental de 11 dígitos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国本土の11桁の携帯電話番号を入力してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국 본토의 11자리 휴대폰 번호를 입력하세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請填寫 11 位中國大陸手機號碼"
+          }
+        }
+      }
+    },
+    "未成年人模式下不能购买。这笔购买会保留，关闭未成年人模式后自动到账。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases aren’t available in Minor Mode. This purchase is kept and will be credited automatically once Minor Mode is off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede comprar en el modo para menores. Esta compra se conserva y se abonará automáticamente cuando se desactive el modo para menores."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未成年者モードでは購入できません。この購入は保持され、未成年者モードをオフにすると自動的に反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미성년자 모드에서는 구매할 수 없습니다. 이 구매는 보관되며 미성년자 모드를 끄면 자동으로 충전됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未成年人模式下無法購買。這筆購買會保留，關閉未成年人模式後自動入帳。"
+          }
+        }
+      }
+    },
+    "它是主 Bot，删除后由「%@」接任。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s the main Bot; “%@” takes its place once it’s deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el bot principal; cuando se elimine, «%@» ocupará su lugar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはメイン Bot です。削除後は「%@」が引き継ぎます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메인 Bot이에요. 삭제하면 ‘%@’이(가) 이어받아요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是主 Bot，刪除後由「%@」接任。"
+          }
+        }
+      }
+    },
+    "Bot 插件没有返回新的 Bot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Bot plugin didn’t return the new Bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El complemento de Bot no devolvió el Bot nuevo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot プラグインが新しい Bot を返しませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 플러그인이 새 Bot을 돌려주지 않았어요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 外掛沒有傳回新的 Bot"
           }
         }
       }

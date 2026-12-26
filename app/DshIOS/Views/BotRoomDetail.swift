@@ -7,6 +7,7 @@ struct RoomDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let roomId: String
     @State private var confirmingDelete = false
+    @State private var confirmingClear = false
     @State private var adding = false
     @State private var confirmingFullAccess = false
     @State private var draftingGoal = false
@@ -83,6 +84,11 @@ struct RoomDetailView: View {
                     .permanentDeleteConfirmation(
                         isPresented: $confirmingDelete, title: Text("删除「\(team.name(of: room))」？"),
                         detail: Text("群里的聊天记录会永久删除，群记忆和定时任务也会移除，无法恢复。成员 Bot 自己的私聊和记忆不受影响。")
+                    ) { Task { await delete(room) } }
+                    // DS Bot keeps no way to empty a group and keep it: clearing it is deleting both.
+                    .permanentDeleteConfirmation(
+                        isPresented: $confirmingClear, title: Text("清空「\(team.name(of: room))」的聊天记录？"),
+                        detail: Text("目前清空聊天记录会连同这个群聊一起删除，删除后不能恢复。\n\n群记忆和定时任务也会移除。成员 Bot 自己的私聊和记忆不受影响。")
                     ) { Task { await delete(room) } }
                 } else {
                     ContentUnavailableView("这个群聊已经不在了", systemImage: "person.2.slash")
@@ -219,16 +225,24 @@ struct RoomDetailView: View {
                     Task { await team.run("stop-room-work", ["roomId": .string(room.id)]) }
                 }
             }
+            // The mainland edition says it in so many words: the user may delete the chat records.
+            if Wellbeing.applies {
+                Button("清空聊天记录", role: .destructive) { confirmingClear = true }
+            }
             Button("删除群聊", role: .destructive) { confirmingDelete = true }
+        } footer: {
+            if Wellbeing.applies { Text("目前清空聊天记录会连同这个群聊一起删除。") }
         }
         .groupedRow()
     }
 
     private func delete(_ room: RoomInfo) async {
         Haptics.firm()
-        if await app.botTeam.deleteRoom(room) {
+        let team = app.botTeam
+        // Off its page as soon as DS Bot has let it go, while its chat is still being deleted.
+        _ = await team.deleteRoom(room) { [dismiss] in
             dismiss()
-            app.botTeam.openRequest = BotOpenRequest(route: nil)
+            team.openRequest = BotOpenRequest(route: nil)
         }
     }
 }

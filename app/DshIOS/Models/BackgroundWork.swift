@@ -33,7 +33,7 @@ struct ChatAppLink: Identifiable, Hashable {
 extension AppModel {
     /// This engine's running sessions, folded into the place each belongs to.
     var runningWork: [RunningWork] {
-        let running = sessions.values.filter(\.running)
+        let running = sessions.values.filter { $0.running && !botTeam.isStandIn(session: $0.id) }
         guard !running.isEmpty else { return [] }
         var found: [RunningWork.Place: Date] = [:]
         for session in running {

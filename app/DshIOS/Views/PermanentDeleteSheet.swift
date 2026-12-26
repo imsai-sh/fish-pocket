@@ -11,6 +11,8 @@ import SwiftUI
 struct PermanentDeleteSheet: View {
     let title: Text
     let detail: Text
+    /// What else the app does here that DS Bot does not support, under the warning in its box.
+    var risk: Text?
     let confirm: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -48,9 +50,12 @@ struct PermanentDeleteSheet: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(Palette.removed)
                 .accessibilityHidden(true)
-            SessionDeletion.warning
-                .foregroundStyle(Palette.removed)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                SessionDeletion.warning
+                risk
+            }
+            .foregroundStyle(Palette.removed)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.subheadline)
         .padding(14)
@@ -64,9 +69,9 @@ struct PermanentDeleteSheet: View {
 
 extension View {
     /// Asks with a `PermanentDeleteSheet` while `isPresented`; `delete` runs once it is gone.
-    func permanentDeleteConfirmation(isPresented: Binding<Bool>, title: Text, detail: Text,
+    func permanentDeleteConfirmation(isPresented: Binding<Bool>, title: Text, detail: Text, risk: Text? = nil,
                                      delete: @escaping () -> Void) -> some View {
-        modifier(PermanentDeleteConfirmation(isPresented: isPresented, title: title, detail: detail, delete: delete))
+        modifier(PermanentDeleteConfirmation(isPresented: isPresented, title: title, detail: detail, risk: risk, delete: delete))
     }
 
     /// Asks with a `PermanentDeleteSheet` for `item`; `delete` runs with it once the sheet is gone.
@@ -91,6 +96,7 @@ private struct PermanentDeleteConfirmation: ViewModifier {
     @Binding var isPresented: Bool
     let title: Text
     let detail: Text
+    let risk: Text?
     let delete: () -> Void
     @State private var confirmed = false
 
@@ -100,7 +106,7 @@ private struct PermanentDeleteConfirmation: ViewModifier {
             confirmed = false
             delete()
         }) {
-            PermanentDeleteSheet(title: title, detail: detail) { confirmed = true }
+            PermanentDeleteSheet(title: title, detail: detail, risk: risk) { confirmed = true }
         }
     }
 }

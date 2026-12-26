@@ -16,6 +16,7 @@ struct BotDetailView: View {
     @State private var appearanceOpen = false
     @State private var schedules: BotSchedules
     @State private var confirmingDelete = false
+    @State private var confirmingClear = false
     @State private var exchange: BotExchangePair?
 
     init(botId: String, tab: Tab = .profile) {
@@ -42,7 +43,12 @@ struct BotDetailView: View {
                     .sheet(item: $exchange) { BotExchangeSheet(pair: $0) }
                     .permanentDeleteConfirmation(
                         isPresented: $confirmingDelete, title: Text("删除\(bot.name)？"),
-                        detail: Text(deleteDetail(bot))
+                        detail: Text(handover(bot) + deleteDetail(bot)), risk: mainRisk(bot)
+                    ) { Task { await delete(bot) } }
+                    // DS Bot keeps no way to empty a chat and keep the Bot: clearing it is deleting both.
+                    .permanentDeleteConfirmation(
+                        isPresented: $confirmingClear, title: Text("清空和\(bot.name)的聊天记录？"),
+                        detail: Text(String(localized: "目前清空聊天记录会连同这个 Bot 一起删除，删除后不能恢复。") + handover(bot) + "\n\n" + deleteDetail(bot)), risk: mainRisk(bot)
                     ) { Task { await delete(bot) } }
                 } else {
                     ContentUnavailableView("这个 Bot 已不在团队里", systemImage: "person.slash")
@@ -194,13 +200,20 @@ struct BotDetailView: View {
                 }
             } footer: {
                 if team.isMain(bot) {
-                    Text("主 Bot 接下你交代的事，再分给合适的 Bot。主 Bot 不能删除，要删先把别的 Bot 设为主 Bot。")
+                    Text("主 Bot 接下你交代的事，再分给合适的 Bot。")
                 }
             }
         }
         Section {
+            // The mainland edition says it in so many words: the user may delete the chat records.
+            if Wellbeing.applies {
+                Button("清空聊天记录", role: .destructive) { confirmingClear = true }
+            }
             Button("删除这个 Bot", role: .destructive) { confirmingDelete = true }
-                .disabled(team.isMain(bot))
+        } footer: {
+            if Wellbeing.applies {
+                Text("目前清空聊天记录会连同这个 Bot 一起删除。")
+            }
         }
         Section {
             Button { dismiss(); app.webRequest = UUID() } label: {
@@ -306,12 +319,26 @@ struct BotDetailView: View {
         return base + String(localized: "\(orphaned.joined(separator: String(localized: "、")))将没有管理员。")
     }
 
+    /// Who takes the main Bot's place when it goes, if another of the user's Bots does.
+    private func handover(_ bot: BotInfo) -> String {
+        app.botTeam.heir(of: bot).map { String(localized: "它是主 Bot，删除后由「\($0.name)」接任。") } ?? ""
+    }
+
+    /// DS Bot never deletes a main Bot: giving its place away first is the app's own doing.
+    private func mainRisk(_ bot: BotInfo) -> Text? {
+        guard app.botTeam.isMain(bot) else { return nil }
+        return Text("DS Bot 官方也不支持删除主 Bot，由 App 先换掉主 Bot 再删除，同样可能造成数据错误或数据冲突。")
+    }
+
     private func delete(_ bot: BotInfo) async {
         Haptics.firm()
-        if await app.botTeam.deleteBot(bot) {
+        let team = app.botTeam
+        // Off its page as soon as DS Bot has let it go, while its chat is still being deleted.
+        let leave = { [dismiss] in
             dismiss()
-            app.botTeam.openRequest = BotOpenRequest(route: nil)
+            team.openRequest = BotOpenRequest(route: nil)
         }
+        _ = await (team.isMain(bot) ? team.deleteMainBot(bot, gone: leave) : team.deleteBot(bot, gone: leave))
     }
 }
 
