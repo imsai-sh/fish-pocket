@@ -104,6 +104,8 @@ final class SessionModel {
     @ObservationIgnored private var liveAttempt: String?
     /// The turn and step of the live attempt, from its `start` frame: they name its thinking.
     @ObservationIgnored private var liveStep: (turn: Int?, step: Int?) = (nil, nil)
+    /// The turn `live` belongs to; not observed on its own, it moves with `live`.
+    var liveTurn: Int? { liveStep.turn }
     @ObservationIgnored private var livePartials: [Int: (kind: String, text: String, toolId: String?, toolName: String?)] = [:]
     /// Pending publish of `live`: chunks arrive per token, the view redraws at most this often.
     @ObservationIgnored private var livePublish: Task<Void, Never>?
@@ -243,6 +245,7 @@ final class SessionModel {
             resetLive()
             snapshotThrough = timeline.items.reduce(0) { last, item in if case .user(let seq, _, _, _) = item { max(last, seq) } else { last } }
             publishTimeline()
+            resumeLive(frame["assistantStream"]["activeAttempt"])
             loaded = true
             following = true
             error = nil
@@ -315,6 +318,34 @@ final class SessionModel {
         default:
             break
         }
+    }
+
+    /// The attempt already streaming as the snapshot was taken (a page opened in the middle of a
+    /// turn, a reconnect): what it wrote so far, packed in runs (dsh-llm's assistant-stream.js).
+    /// Its next chunks follow as frames; without its beginning they would all be passed over.
+    private func resumeLive(_ attempt: JSON) {
+        guard let id = attempt["attemptId"].string else { return }
+        liveAttempt = id
+        liveStep = (attempt["turn"].int, attempt["step"].int)
+        for run in attempt["stream"].array {
+            guard let index = run["index"].int else { continue }
+            switch run["type"].string {
+            case "text-chunks", "reasoning-chunks":
+                var partial = livePartials[index] ?? (run["type"].string == "text-chunks" ? "text" : "reasoning", "", nil, nil)
+                partial.text += run["texts"].array.compactMap(\.string).joined()
+                livePartials[index] = partial
+            case "tool-call-chunks":
+                var partial = livePartials[index] ?? ("tool", "", nil, nil)
+                partial.toolId = run["id"].string ?? partial.toolId
+                partial.toolName = run["name"].string ?? partial.toolName
+                partial.text += run["args"].array.compactMap(\.string).joined()
+                livePartials[index] = partial
+            default:
+                continue
+            }
+        }
+        running = true
+        publishLive()
     }
 
     /// Live assistant output between attempt start and its durable `assistant/message`.
