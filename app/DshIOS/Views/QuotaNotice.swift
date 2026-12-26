@@ -160,8 +160,10 @@ struct QuotaNotice: View {
     }
 }
 
-/// Moving to Fish Pocket credits once a turn ran out of balance: a conversation's card
-/// (`QuotaNotice`) and a group member's line (`RoomQuotaAction`).
+/// Moving to Fish Pocket credits where something else let the user down: a turn out of balance (a
+/// conversation's card, `QuotaNotice`; a group member's line, `RoomQuotaAction`), a picture
+/// (`ImageGenCard`), a voice call on their own key (`CallScreen`), hold-to-talk (`VoiceInputNotice`).
+/// `place` names which in usage statistics.
 @MainActor
 enum FishPocketSwitch {
     /// A Bot moves as a whole: its own model, which DS Bot puts on every part of its chat and on its
@@ -176,6 +178,21 @@ enum FishPocketSwitch {
             return false
         }
         return await app.botTeam.update(bot, ["model": .string(choice.provider + "/" + choice.model), "effort": .null])
+    }
+
+    /// Signed in with credits in hand: moving is one tap, with nothing to sign in to or buy first.
+    static func ready(_ app: AppModel) -> Bool { app.fishPocket.signedIn && (app.fishPocket.balance ?? 0) > 0 }
+
+    /// Volcengine's speech goes through Fish Pocket from now on, which calls, hold-to-talk, reading
+    /// aloud and voice messages share. False when this device has no key for it yet (already said).
+    static func moveSpeech(place: String, app: AppModel) -> Bool {
+        guard VolcSpeech.shared.fishPocketKey != nil else {
+            app.showToast(String(localized: "没能切换到 Fish Pocket，请稍后再试。"), tone: .warning)
+            return false
+        }
+        VolcSpeech.shared.route = .fishPocket
+        Telemetry.record("quota.switch", ["place": .string(place)])
+        return true
     }
 
     /// Before there are credits to move with: signing in, or buying.

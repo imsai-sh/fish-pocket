@@ -306,8 +306,10 @@ enum VolcCredential: Sendable, Equatable {
     }
 }
 
-/// What can go wrong, as the toast says it.
+/// What can go wrong, as the toast or `VoiceInputNotice` says it.
 enum VoiceError: LocalizedError {
+    /// No way in: the service picked has no key, or its account is signed out.
+    case notSetUp
     case microphoneDenied
     case noMicrophone
     case rejected
@@ -330,6 +332,7 @@ enum VoiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .notSetUp: String(localized: "语音输入还没有设置")
         case .microphoneDenied: String(localized: "没有麦克风权限，请在系统设置里打开")
         case .noMicrophone: String(localized: "没有可用的麦克风")
         case .rejected, .invalidKey: String(localized: "火山引擎没有接受这个 API Key，请检查 Key 和开通的计费方式")

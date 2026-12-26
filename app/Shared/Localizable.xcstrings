@@ -1,6 +1,856 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "改用 Fish Pocket 重新生成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Fish Pocket and retry"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a Fish Pocket y reintentar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket に切り替えて再生成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 바꿔 다시 생성"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 Fish Pocket 重新產生"
+          }
+        }
+      }
+    },
+    "用 Fish Pocket 生图" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Fish Pocket for images"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear imágenes con Fish Pocket"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket で画像を生成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 이미지 생성"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Fish Pocket 生圖"
+          }
+        }
+      }
+    },
+    "也可以用 Fish Pocket 生图：按用量扣积分，不用自己的 API Key。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also make images with Fish Pocket: it uses credits as you go, with no API key of your own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes crear imágenes con Fish Pocket: gasta créditos según el uso, sin tu propia clave API."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket でも画像を生成できます。使った分だけクレジットを消費し、自分の API キーは不要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로도 이미지를 만들 수 있어요. 쓴 만큼 크레딧이 차감되고 내 API 키는 필요 없어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以用 Fish Pocket 生圖：依用量扣積分，不用自己的 API Key。"
+          }
+        }
+      }
+    },
+    "Fish Pocket 的登录已失效，请重新登录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Fish Pocket sign-in has expired. Please sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu sesión de Fish Pocket ha caducado. Vuelve a iniciar sesión."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket のサインインの有効期限が切れました。もう一度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 로그인이 만료됐어요. 다시 로그인해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 的登入已失效，請重新登入。"
+          }
+        }
+      }
+    },
+    "现在选的生图服务还没有填 API Key 或登录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image service you chose has no API key or sign-in yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de imágenes elegido aún no tiene clave API ni sesión iniciada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択中の画像生成サービスは、API キーの入力もサインインもまだです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 고른 이미지 생성 서비스에 API 키가 없거나 로그인하지 않았어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前選的生圖服務還沒有填 API Key 或登入。"
+          }
+        }
+      }
+    },
+    "生图服务没有接受现在的 API Key，可能填错了、已经失效，或者没有开通生图。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image service didn’t accept your API key. It may be mistyped, no longer valid, or not enabled for images."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de imágenes no ha aceptado tu clave API. Puede estar mal escrita, haber caducado o no tener activadas las imágenes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像生成サービスが今の API キーを受け付けませんでした。入力ミス、失効、または画像生成が有効になっていない可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 생성 서비스가 지금 API 키를 받아들이지 않았어요. 잘못 입력했거나 만료됐거나 이미지 생성이 켜져 있지 않을 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生圖服務沒有接受目前的 API Key，可能填錯了、已經失效，或者沒有開通生圖。"
+          }
+        }
+      }
+    },
+    "Fish Pocket 积分不够生成这张图，充值后再试一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don’t have enough Fish Pocket credits for this image. Top up and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes suficientes créditos de Fish Pocket para esta imagen. Recarga e inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この画像を生成するには Fish Pocket のクレジットが足りません。チャージしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 이미지를 만들기에 Fish Pocket 크레딧이 부족해요. 충전한 뒤 다시 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 積分不夠生成這張圖，儲值後再試一次。"
+          }
+        }
+      }
+    },
+    "生图服务提示余额或额度已用完。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image service says your balance or quota has run out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de imágenes indica que se ha agotado tu saldo o cuota."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像生成サービスから、残高または利用枠を使い切ったとの応答がありました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 생성 서비스에서 잔액이나 한도를 다 썼다고 알려왔어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生圖服務提示餘額或額度已用完。"
+          }
+        }
+      }
+    },
+    "描述或图片没有通过生图服务的内容审核。换个说法，或者换一张参考图再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The description or picture didn’t pass the image service’s content review. Try different wording or another reference picture."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La descripción o la imagen no ha pasado la revisión de contenido del servicio. Prueba con otras palabras u otra imagen de referencia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "説明または画像が、画像生成サービスのコンテンツ審査を通りませんでした。表現や参考画像を変えてお試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설명이나 이미지가 이미지 생성 서비스의 콘텐츠 심사를 통과하지 못했어요. 표현이나 참고 이미지를 바꿔 다시 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述或圖片沒有通過生圖服務的內容審核。換個說法，或者換一張參考圖再試。"
+          }
+        }
+      }
+    },
+    "刚才的图片没有成功，请再试一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That last image didn’t work. Please try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última imagen no ha salido. Inténtalo de nuevo, por favor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "さっきの画像は生成できませんでした。もう一度試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방금 이미지가 만들어지지 않았어요. 다시 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才的圖片沒有成功，請再試一次。"
+          }
+        }
+      }
+    },
+    "生图已改用 Fish Pocket，请把刚才没成功的图片再做一次。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image generation now uses Fish Pocket. Please make the image that just failed again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes ahora se generan con Fish Pocket. Vuelve a hacer la que acaba de fallar, por favor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像生成を Fish Pocket に切り替えました。さっき失敗した画像をもう一度作ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 생성을 Fish Pocket으로 바꿨어요. 방금 실패한 이미지를 다시 만들어 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生圖已改用 Fish Pocket，請把剛才沒成功的圖片再做一次。"
+          }
+        }
+      }
+    },
+    "也可以改用 Fish Pocket：按用量扣积分，不用自己的 API Key。语音输入和朗读用的火山引擎会一起改用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also switch to Fish Pocket: it uses credits as you go, with no API key of your own. Voice input and read-aloud on Volcengine switch too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes cambiar a Fish Pocket: gasta créditos según el uso, sin tu propia clave API. La entrada de voz y la lectura en voz alta que usan Volcengine también cambiarán."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket に切り替えることもできます。使った分だけクレジットを消費し、自分の API キーは不要です。Volcengine を使う音声入力と読み上げも一緒に切り替わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 바꿀 수도 있어요. 쓴 만큼 크레딧이 차감되고 내 API 키는 필요 없어요. Volcengine을 쓰는 음성 입력과 읽어주기도 함께 바뀌어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以改用 Fish Pocket：依用量扣積分，不用自己的 API Key。語音輸入和朗讀用的火山引擎會一起改用。"
+          }
+        }
+      }
+    },
+    "改用 Fish Pocket 并重拨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Fish Pocket and call again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a Fish Pocket y volver a llamar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket に切り替えてかけ直す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 바꿔 다시 걸기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用 Fish Pocket 並重撥"
+          }
+        }
+      }
+    },
+    "用 Fish Pocket 通话" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call with Fish Pocket"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamar con Fish Pocket"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket で通話"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 통화"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Fish Pocket 通話"
+          }
+        }
+      }
+    },
+    "语音输入现在用的是 DeepSeek。它要用 DeepSeek API Key，只登录 DeepSeek 账号还不行。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input is using DeepSeek, which needs a DeepSeek API key. Signing in to a DeepSeek account isn’t enough."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz usa DeepSeek, que necesita una clave API de DeepSeek. No basta con iniciar sesión en una cuenta de DeepSeek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力は現在 DeepSeek を使っています。DeepSeek API キーが必要で、DeepSeek アカウントへのサインインだけでは使えません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력은 지금 DeepSeek을 써요. DeepSeek API 키가 필요하고, DeepSeek 계정 로그인만으로는 쓸 수 없어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入目前用的是 DeepSeek。它要用 DeepSeek API Key，只登入 DeepSeek 帳號還不行。"
+          }
+        }
+      }
+    },
+    "语音输入现在用的是 DeepSeek，它没有接受你的 API Key。Key 可能填错了，或者已经删掉了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input is using DeepSeek, which didn’t accept your API key. It may be mistyped or deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz usa DeepSeek, que no ha aceptado tu clave API. Puede estar mal escrita o eliminada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力は現在 DeepSeek を使っていますが、API キーが受け付けられませんでした。入力ミスか、すでに削除されている可能性があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력은 지금 DeepSeek을 쓰는데, API 키를 받아들이지 않았어요. 잘못 입력했거나 이미 삭제된 키일 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入目前用的是 DeepSeek，它沒有接受你的 API Key。Key 可能填錯了，或者已經刪掉了。"
+          }
+        }
+      }
+    },
+    "语音输入现在用的是 DeepSeek，你的 DeepSeek 账户余额不足。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input is using DeepSeek, and your DeepSeek account is out of balance."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz usa DeepSeek y tu cuenta de DeepSeek no tiene saldo suficiente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力は現在 DeepSeek を使っていますが、DeepSeek アカウントの残高が不足しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력은 지금 DeepSeek을 쓰는데, DeepSeek 계정 잔액이 부족해요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入目前用的是 DeepSeek，你的 DeepSeek 帳戶餘額不足。"
+          }
+        }
+      }
+    },
+    "语音输入暂时用不了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input isn’t available right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz no está disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力は今使えません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 음성 입력을 쓸 수 없어요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入暫時用不了"
+          }
+        }
+      }
+    },
+    "语音输入设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Input Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de entrada de voz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력 설정"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入設定"
+          }
+        }
+      }
+    },
+    "可以改用 Fish Pocket：按用量扣积分，不用 API Key，说话时文字就会出现。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can switch to Fish Pocket: it uses credits as you go, needs no API key, and shows the text while you speak."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiar a Fish Pocket: gasta créditos según el uso, no necesita clave API y muestra el texto mientras hablas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket に切り替えられます。使った分だけクレジットを消費し、API キーは不要で、話している間に文字が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket으로 바꿀 수 있어요. 쓴 만큼 크레딧이 차감되고 API 키가 필요 없으며, 말하는 동안 글자가 나타나요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以改用 Fish Pocket：依用量扣積分，不用 API Key，說話時文字就會出現。"
+          }
+        }
+      }
+    },
+    "语音通话和朗读用的火山引擎也会一起改用 Fish Pocket。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice calls and read-aloud on Volcengine will switch to Fish Pocket too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las llamadas de voz y la lectura en voz alta que usan Volcengine también cambiarán a Fish Pocket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volcengine を使う音声通話と読み上げも、一緒に Fish Pocket に切り替わります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volcengine을 쓰는 음성 통화와 읽어주기도 함께 Fish Pocket으로 바뀌어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音通話和朗讀用的火山引擎也會一起改用 Fish Pocket。"
+          }
+        }
+      }
+    },
+    "用 Fish Pocket" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Fish Pocket"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar Fish Pocket"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 쓰기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Fish Pocket"
+          }
+        }
+      }
+    },
+    "语音输入已改用 Fish Pocket，再按住说一次吧。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input now uses Fish Pocket. Hold and speak again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz ahora usa Fish Pocket. Mantén pulsado y habla otra vez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力を Fish Pocket に切り替えました。もう一度長押しして話してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력을 Fish Pocket으로 바꿨어요. 다시 길게 누르고 말해 보세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入已改用 Fish Pocket，再按住說一次吧。"
+          }
+        }
+      }
+    },
+    "Fish Pocket 积分不够了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough Fish Pocket credits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No quedan suficientes créditos de Fish Pocket"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket のクレジットが足りません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 크레딧이 부족해요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fish Pocket 積分不夠了"
+          }
+        }
+      }
+    },
+    "语音输入按用量扣积分，充值后就能接着用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice input uses credits as you go. Top up to keep using it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada de voz gasta créditos según el uso. Recarga para seguir usándola."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力は使った分だけクレジットを消費します。チャージすると続けて使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 입력은 쓴 만큼 크레딧이 차감돼요. 충전하면 계속 쓸 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音輸入依用量扣積分，儲值後就能接著用。"
+          }
+        }
+      }
+    },
     "创建桌面小组件" : {
       "localizations" : {
         "en" : {
