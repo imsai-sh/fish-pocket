@@ -1792,13 +1792,22 @@ private func shownLive(_ live: [AssistantBlock], botChat: BotComposer?) -> [Assi
 private struct LiveSection: View {
     let model: SessionModel
     @Environment(\.botComposer) private var botChat
+    @Environment(\.botTimeline) private var bot
 
     var body: some View {
         let live = shownLive(model.live, botChat: botChat)
         // In a Bot's own chat the Bot's mark below is the loading line.
-        if case .bot? = botChat, live.isEmpty {} else {
+        if case .bot? = botChat, live.isEmpty || unlisted {} else {
             AssistantTurnView(blocks: live, turn: nil, inProgress: true, liveCount: live.count, startedAt: nil, endedAt: nil)
         }
+    }
+
+    /// The turn being streamed is one the Bot's chat leaves out (`BotTimeline.hides`): its answer to
+    /// another Bot, or to the handoff package of a new part. Its reasoning stays out too.
+    private var unlisted: Bool {
+        if let turn = model.liveTurn, bot?.hiddenTurns.contains(turn) == true { return true }
+        if case .trigger(let trigger)? = model.items.last { return trigger.handoff }
+        return false
     }
 }
 
@@ -2150,9 +2159,9 @@ struct AssistantTurnView: View {
         let finished = !inProgress && endedAt != nil
         let showWork = choice ?? stayOpen
         let ownChat = if case .bot? = botChat { true } else { false }
-        // A Bot's own chat at work shows nothing of the turn: the Bot's line below says what it is
-        // doing, and its reply arrives whole when the turn ends. Words it ends on a card with show
-        // at once, since the card waits on the user.
+        // A Bot's own chat at work shows nothing of the turn but its reasoning, when that is asked
+        // for: the Bot's line below says what it is doing, and its reply arrives whole when the turn
+        // ends. Words it ends on a card with show at once, since the card waits on the user.
         let quiet = inProgress && ownChat
         // A Bot's reply held back while it was written comes in as a whole: it fades and rises into
         // place. Decided from when the turn ended, so the first pass that shows it already knows.
@@ -2175,18 +2184,16 @@ struct AssistantTurnView: View {
         // their own like the pictures, or in order with a Bot's words. None in a group chat.
         let cardsInline = !botReply && !quiet && showWork
         let cardsApart = bot?.room != true && !cardsInline && !quiet
-        if tailShown {
+        // With 「显示思考过程」 on, a Bot's reasoning shows on its own, as ds-bot's thinking row does:
+        // piece by piece while it works, and in the same place once it has replied.
+        let thoughts = (botReply || quiet) && bot?.showsThinking == true
+            ? blocks.prefix(finalStart).enumerated().filter { if case .reasoning = $0.element { true } else { false } } : []
+        if tailShown || !thoughts.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                if botReply {
-                    // With 「显示思考过程」 on, its reasoning shows on its own, as ds-bot's thinking row does.
-                    if let bot, bot.showsThinking {
-                        let reasoning = Array(blocks.prefix(finalStart).filter { if case .reasoning = $0 { true } else { false } })
-                        if !reasoning.isEmpty {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(reasoning, id: \.id) { block in BlockView(block: block, live: false).equatable() }
-                                if let turn, finished { BotThinkingTime(turn: turn) }
-                            }
-                        }
+                if !thoughts.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(thoughts, id: \.element.id) { index, block in BlockView(block: block, live: isLive(index)).equatable() }
+                        if let turn, finished { BotThinkingTime(turn: turn) }
                     }
                 }
                 // While working the step line always shows (the one loading indicator of the turn);

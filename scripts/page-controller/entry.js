@@ -197,17 +197,67 @@ function bytes(base64) {
   return out;
 }
 
-/** Files into a file field, as if the user had picked them: the page sees its usual input and change events. */
-function upload(index, files) {
+/**
+ * Have WebKit ask the app for the files, as when the user taps the field: the app hands over paths, so
+ * a file of any size goes in without passing through memory. `showPicker` sends no click, so a page
+ * that answers clicks on its field with a menu of its own stays out of it. False when WebKit did not ask.
+ */
+function pick(field) {
+  // A folder field expects a folder.
+  if (field.webkitdirectory) return false;
+  // The same files again would be no change, and the page would hear nothing.
+  field.value = '';
+  return new Promise((resolve) => {
+    const done = (event) => {
+      clearTimeout(timer);
+      field.removeEventListener('change', done);
+      field.removeEventListener('cancel', done);
+      resolve(event?.type === 'change');
+    };
+    const timer = setTimeout(done, 5000);
+    field.addEventListener('change', done);
+    field.addEventListener('cancel', done);
+    try {
+      field.showPicker();
+    } catch {
+      done();
+    }
+  });
+}
+
+/** Files on their way in, each as the parts that have come so far. */
+let staged = [];
+
+/** The next part of file `n`, base64; without one, start over. */
+function stage(n, data) {
+  if (n === undefined) staged = [];
+  else (staged[n] ??= []).push(new Blob([bytes(data)]));
+}
+
+/**
+ * Files into a file field, as if the user had picked them: the page sees its usual input and change
+ * events. With `picker` the app hands them over itself (`pick`), and `unpicked` says it was not asked;
+ * otherwise they are the staged ones.
+ */
+function upload(index, files, picker) {
   return act('upload', { index }, async () => {
     const field = fileField(index);
     if (!field) return { success: false, message: `Element ${index} is not a file field, and no file field goes with it.` };
     if (!field.multiple && files.length > 1) return { success: false, message: 'This file field takes one file at a time.' };
-    const transfer = new DataTransfer();
-    for (const file of files) transfer.items.add(new File([bytes(file.data)], file.name, { type: file.type }));
-    field.files = transfer.files;
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.dispatchEvent(new Event('change', { bubbles: true }));
+    if (picker) {
+      if (!await pick(field)) return { success: false, unpicked: true, message: '' };
+    } else {
+      const transfer = new DataTransfer();
+      files.forEach((file, n) => transfer.items.add(new File(staged[n] ?? [], file.name, { type: file.type })));
+      staged = [];
+      // The page loaded again meanwhile, and the parts went with it.
+      if (files.some((file, n) => transfer.files[n].size !== file.size)) {
+        return { success: false, message: 'The page changed while the files were going in. `read` it again, then upload.' };
+      }
+      field.files = transfer.files;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     return { success: true, message: `Put ${files.map((file) => file.name).join(', ')} into the file field.` };
   });
 }
@@ -231,6 +281,7 @@ globalThis.__dshBrowser = Object.freeze({
   type: (index, text) => act('type', { index, text }, () => controller.inputText(index, text)),
   select,
   scroll,
+  stage,
   upload,
   focus,
   presence,

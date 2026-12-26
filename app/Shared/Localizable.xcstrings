@@ -22079,42 +22079,42 @@
         }
       }
     },
-    "官价的 %lld%%" : {
+    "原价的 %lld%%" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% of list price"
+            "value" : "%lld%% of original"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld %% del precio oficial"
+            "value" : "%lld %% del original"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公式価格の %lld%%"
+            "value" : "通常価格の %lld%%"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공식 가격의 %lld%%"
+            "value" : "정가의 %lld%%"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "官价的 %lld%%"
+            "value" : "原价的 %lld%%"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "官方價格的 %lld%%"
+            "value" : "原價的 %lld%%"
           }
         }
       }
