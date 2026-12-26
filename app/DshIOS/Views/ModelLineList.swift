@@ -203,7 +203,7 @@ struct ModelSearchList: View {
                         Text(choice.name).foregroundStyle(Palette.ink).lineLimit(1)
                         if let badge = choice.badge { ModelBadgeTag(badge: badge) }
                         if line.isFishPocket, let percent = rate(choice)?.percentOfOfficial {
-                            Text("官价的 \(percent)%")
+                            Text("原价的 \(percent)%")
                                 .font(.caption2.weight(.semibold)).foregroundStyle(Palette.spot)
                                 .padding(.horizontal, 5).padding(.vertical, 1)
                                 .background(Palette.spot.opacity(0.12), in: Capsule())
