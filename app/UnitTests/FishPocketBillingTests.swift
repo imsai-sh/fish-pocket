@@ -70,13 +70,15 @@ enum FishPocketBillingTests {
         {"products":[{"appleProductId":"pack","credits":9900}],
          "subscriptions":[{"productCode":"go_monthly","appleProductId":"app.sub.go","interval":"month","monthlyAllowance":50000,"unitAmount":4800,"currency":"cny"},
                           {"productCode":"plus_monthly","appleProductId":"app.sub.plus","interval":"month","monthlyAllowance":110000,"unitAmount":9800,"currency":"cny"},
-                          {"productCode":"old_yearly","appleProductId":"app.sub.yearly","interval":"year","monthlyAllowance":20000,"unitAmount":16800,"currency":"cny"},
+                          {"productCode":"go_yearly","appleProductId":"app.sub.yearly","interval":"year","monthlyAllowance":20000,"unitAmount":16800,"currency":"cny"},
                           {"productCode":"broken","appleProductId":"app.sub.weekly","interval":"week","monthlyAllowance":1}]}
         """)
         let offers = FishPocketPlanOffer.all(in: products)
-        expect(offers.map(\.productCode), ["go_monthly", "plus_monthly"], "monthly plans only")
+        expect(offers.map(\.productCode), ["go_monthly", "plus_monthly", "go_yearly"], "monthly and yearly plans only")
+        expect(offers.map(\.period), [.month, .month, .year], "periods")
+        expect(offers.map(\.tier), ["Go", "Plus", "Go"], "a tier is the same in either period")
         expect(offers.first?.monthlyAllowance, 50000, "monthly allowance")
-        expect(offers.last?.appleProductId, "app.sub.plus", "product id")
+        expect(offers[1].appleProductId, "app.sub.plus", "product id")
         expect(FishPocketPlanOffer.tierName("go_monthly"), "Go", "tier name")
         expect(FishPocketPlanOffer.tierName("plus_monthly"), "Plus", "tier name")
         expect(FishPocketPlanOffer.tierName("plus"), "Plus", "tier name without a period")
@@ -126,11 +128,25 @@ enum FishPocketBillingTests {
         expect(FishPocketSubscription(json(#"{"productCode":"go_monthly","nextProductCode":"go_monthly"}"#))?.nextProductCode == nil, true, "next tier same as now")
         expect(FishPocketSubscription(json(#"{"productCode":"go_monthly","nextProductCode":""}"#))?.nextProductCode == nil, true, "empty next tier")
 
-        // What starts chosen: the cheapest subscription, else the first pack.
+        // What starts chosen: the most expensive subscription, else the first pack.
         let tiers: [(id: String, price: Decimal)] = [("plus", 98), ("go", 48)]
-        expect(FishPocketPricing.initialChoice(plans: tiers, packs: ["p1", "p2"]), "go", "Go starts chosen")
+        expect(FishPocketPricing.initialChoice(plans: tiers, packs: ["p1", "p2"]), "plus", "the most expensive starts chosen")
         expect(FishPocketPricing.initialChoice(plans: [], packs: ["p1", "p2"]), "p1", "first pack without subscriptions")
         expect(FishPocketPricing.initialChoice(plans: [], packs: []), nil, "nothing loaded")
+
+        // What a year saves: rounded down, and the least of the tiers.
+        expect(FishPocketPricing.yearlySaving([("Go", .month, 58), ("Go", .year, 588), ("Plus", .month, 116), ("Plus", .year, 1188)]), 14, "the least saving")
+        expect(FishPocketPricing.yearlySaving([("Go", .month, 58), ("Plus", .year, 1188)]), nil, "no tier sold both ways")
+        expect(FishPocketPricing.yearlySaving([("Go", .month, 10), ("Go", .year, 120)]), nil, "a year that saves nothing")
+        // A credit in a subscription against one in the packs: the cheapest pack counts, rounded down.
+        let onSale: [(price: Decimal, credits: Int)] = [(30, 25000), (58, 49900)]
+        expect(FishPocketPricing.savingOverPacks(price: 1188, credits: 1_224_000, packs: onSale), 16, "Plus by the year")
+        expect(FishPocketPricing.savingOverPacks(price: 56, credits: 50000, packs: onSale), 3, "Go by the month")
+        expect(FishPocketPricing.savingOverPacks(price: 60, credits: 50000, packs: onSale), nil, "no cheaper than the packs")
+        expect(FishPocketPricing.savingOverPacks(price: 56, credits: 50000, packs: []), nil, "no packs to compare with")
+        expect(offers.map(\.periodCredits), [50000, 110000, 240000], "a year's credits are twelve months'")
+        expect(FishPocketPlanOffer.Period(productCode: "plus_yearly"), .year, "yearly by its code")
+        expect(FishPocketPlanOffer.Period(productCode: "plus_monthly"), .month, "monthly by its code")
 
         // A purchase the customer asked Apple to refund; the flag is missing once decided, and from an older service.
         let pending = FishPocketCreditEntry(json(#"{"id":"l1","kind":"purchase","credits":25000,"at":1797765812000,"refundPending":true}"#))

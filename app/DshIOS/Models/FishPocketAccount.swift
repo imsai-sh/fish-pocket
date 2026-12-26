@@ -68,16 +68,17 @@ struct FishPocketInvites: Equatable {
     }
 }
 
-/// One monthly subscription tier on sale (Go, Plus): the App Store product and the credits it
-/// grants each month. The tiers share one subscription group, so the App Store switches between them.
+/// One subscription on sale (Go or Plus, by the month or by the year): the App Store product and the
+/// credits it grants each month. They share one subscription group, so the App Store switches between them.
 struct FishPocketPlan: Identifiable {
     let product: Product
     let offer: FishPocketPlanOffer
     var id: String { product.id }
     var monthlyAllowance: Int { offer.monthlyAllowance }
-    /// The tier's name as the App Store sells it, or as its product code says.
+    /// The tier's name as the App Store sells it, or as its product code says. By the year the App
+    /// Store's own name says so too, which the page writes itself.
     var name: String {
-        product.displayName.isEmpty ? FishPocketPlanOffer.tierName(offer.productCode) : product.displayName
+        product.displayName.isEmpty || offer.period == .year ? FishPocketPlanOffer.tierName(offer.productCode) : product.displayName
     }
 }
 

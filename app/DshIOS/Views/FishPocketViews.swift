@@ -74,7 +74,7 @@ struct StatsConsent: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("允许发送使用统计"))
                 .accessibilityAddTraits(on ? .isSelected : [])
-                Text("允许发送使用统计：只记录功能的使用和出错情况，用来改进 App 和排查问题，不包含聊天记录、文件和你写的任何内容。")
+                Text("允许发送使用统计，不含聊天和你写的任何内容")
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -118,6 +118,8 @@ struct FishPocketPage: View {
     @Environment(AppModel.self) private var app
     @Environment(\.systemLists) private var systemLists
     @State private var selected: String?
+    /// The period whose subscriptions are listed, once switched by hand.
+    @State private var period: FishPocketPlanOffer.Period?
     @State private var phoneSheet = false
     @State private var bindSheet = false
     @State private var confirmingSignOut = false
@@ -135,7 +137,7 @@ struct FishPocketPage: View {
         case plan(FishPocketPlan)
     }
 
-    /// The cheapest subscription on sale (Go) starts chosen; the first pack when none is on sale.
+    /// The most expensive subscription on sale starts chosen; the first pack when none is on sale.
     private var chosen: Choice? {
         let id = selected ?? FishPocketPricing.initialChoice(
             plans: plansOnSale.map { ($0.id, $0.product.price) }, packs: account.packs.map(\.id))
@@ -158,6 +160,24 @@ struct FishPocketPage: View {
     /// switches between them).
     private var plansOnSale: [FishPocketPlan] {
         account.subscription?.current == true ? [] : account.plans
+    }
+
+    /// The period listed: the one switched to, else the one of the subscription that starts chosen.
+    private var shownPeriod: FishPocketPlanOffer.Period {
+        if let period { return period }
+        if case .plan(let plan) = chosen { return plan.offer.period }
+        return plansOnSale.last?.offer.period ?? .month
+    }
+
+    /// The most expensive first: it starts chosen, and stands clear of the tray at the bottom.
+    private var shownPlans: [FishPocketPlan] { plansOnSale.filter { $0.offer.period == shownPeriod }.reversed() }
+
+    /// Both periods are on sale: only then is there anything to switch between.
+    private var sellsBothPeriods: Bool { Set(plansOnSale.map(\.offer.period)).count > 1 }
+
+    /// What paying by the year saves on every tier, in whole percent of twelve months.
+    private var yearlySaving: Int? {
+        FishPocketPricing.yearlySaving(plansOnSale.map { ($0.offer.tier, $0.offer.period, $0.product.price) })
     }
 
     var body: some View {
@@ -332,14 +352,26 @@ struct FishPocketPage: View {
     private var plans: some View {
         if !plansOnSale.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("订阅")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondary)
-                    .padding(.horizontal, 4)
+                HStack(spacing: 8) {
+                    Text("订阅")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Palette.secondary)
+                    Spacer(minLength: 0)
+                    if sellsBothPeriods {
+                        periodPill(.month)
+                        periodPill(.year)
+                    }
+                }
+                .padding(.horizontal, 4)
                 VStack(spacing: 12) {
-                    ForEach(plansOnSale) { plan in
+                    ForEach(shownPlans) { plan in
                         FishPocketPlanTile(
                             plan: plan,
+                            // The larger tier, which costs less a credit; nothing to recommend one over alone.
+                            recommended: shownPlans.count > 1 && plan.id == shownPlans.first?.id,
+                            savingOverPacks: FishPocketPricing.savingOverPacks(
+                                price: plan.product.price, credits: plan.offer.periodCredits,
+                                packs: account.packs.map { ($0.product.price, $0.credits) }),
                             selected: chosenID == plan.id
                         ) {
                             Haptics.tap()
@@ -349,6 +381,40 @@ struct FishPocketPage: View {
                 }
             }
         }
+    }
+
+    /// 按月 or 按年. Switching keeps the tier that was chosen, in the other period.
+    private func periodPill(_ item: FishPocketPlanOffer.Period) -> some View {
+        let on = shownPeriod == item
+        return Button {
+            guard !on else { return }
+            Haptics.tap()
+            var tier: String?
+            if case .plan(let plan) = chosen { tier = plan.offer.tier }
+            let plans = plansOnSale.filter { $0.offer.period == item }
+            withAnimation(.snappy) {
+                period = item
+                selected = (plans.first { $0.offer.tier == tier } ?? plans.last)?.id
+            }
+        } label: {
+            Group {
+                if item == .month {
+                    Text("按月")
+                } else if let yearlySaving {
+                    Text("按年 · 省 \(yearlySaving)%")
+                } else {
+                    Text("按年")
+                }
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(on ? Palette.onInk : Palette.ink)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(on ? Palette.ink : Palette.control, in: Capsule())
+            .hitTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// What App Review asks to be spelt out where subscriptions are sold: that they renew by
@@ -371,14 +437,14 @@ struct FishPocketPage: View {
     /// App Store's page to change tier or cancel.
     private func subscriptionCard(_ subscription: FishPocketSubscription) -> some View {
         let plan = account.plans.first { $0.offer.productCode == subscription.productCode }
-        let name = plan?.name ?? FishPocketPlanOffer.tierName(subscription.productCode)
+        let period = FishPocketPlanOffer.Period(productCode: subscription.productCode)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("当前订阅")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Palette.secondary)
-                    Text(verbatim: name)
+                    planName(subscription.productCode, saysPeriod: period == .year)
                         .font(.headline)
                         .foregroundStyle(Palette.ink)
                     if let plan {
@@ -392,9 +458,7 @@ struct FishPocketPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                     // A tier change waiting for the renewal (a downgrade); nothing when it will not renew.
                     if let next = subscription.nextProductCode, subscription.autoRenew != false {
-                        let nextName = account.plans.first { $0.offer.productCode == next }?.name
-                            ?? FishPocketPlanOffer.tierName(next)
-                        Text("下次续费起改为 \(nextName)")
+                        Text("下次续费起改为 \(planName(next, saysPeriod: FishPocketPlanOffer.Period(productCode: next) != period))")
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
@@ -416,7 +480,13 @@ struct FishPocketPage: View {
                 .buttonStyle(.plain)
             }
             Divider()
-            Text("在「管理订阅」里可以换档：升级立即生效，降级从下次续费开始。")
+            Group {
+                if account.plans.contains(where: { $0.offer.period == .year }) {
+                    Text("在「管理订阅」里可以换档，也可以换成按月或按年：升级立即生效，其他更改从下次续费开始。")
+                } else {
+                    Text("在「管理订阅」里可以换档：升级立即生效，降级从下次续费开始。")
+                }
+            }
                 .font(.caption)
                 .foregroundStyle(Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -424,6 +494,13 @@ struct FishPocketPage: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
+    }
+
+    /// "Plus", or with how it is paid: "Plus（按年）".
+    private func planName(_ productCode: String, saysPeriod: Bool) -> Text {
+        let name = account.plans.first { $0.offer.productCode == productCode }?.name ?? FishPocketPlanOffer.tierName(productCode)
+        guard saysPeriod else { return Text(verbatim: name) }
+        return FishPocketPlanOffer.Period(productCode: productCode) == .year ? Text("\(name)（按年）") : Text("\(name)（按月）")
     }
 
     private func subscriptionState(_ subscription: FishPocketSubscription) -> Text {
@@ -531,7 +608,13 @@ struct FishPocketPage: View {
                 }
                 .buttonStyle(.capsule())
                 .disabled(account.purchasing != nil)
-                Text("每月自动续费，可随时在 App Store 取消。")
+                Group {
+                    if plan.offer.period == .year {
+                        Text("积分按月发放。每年自动续费，可随时在 App Store 取消。")
+                    } else {
+                        Text("每月自动续费，可随时在 App Store 取消。")
+                    }
+                }
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.center)
@@ -1472,16 +1555,38 @@ private struct ManageSubscriptions: ViewModifier {
     }
 }
 
-/// One subscription tier: its name and what it grants each month, beside its monthly price.
+/// One subscription tier: its name and what it grants each month, beside what is charged each
+/// period. By the year, what that comes to a month stands under it, smaller: App Review wants the
+/// amount charged to be the clearest.
 struct FishPocketPlanTile: View {
     let plan: FishPocketPlan
+    var recommended = false
+    /// How much less a credit costs here than in the packs on sale beside it, in percent.
+    var savingOverPacks: Int?
     /// nil before signing in: the tile is then on show only.
     var selected: Bool?
     let action: () -> Void
 
     /// "¥48/月", the App Store's price for this storefront.
     static func price(_ plan: FishPocketPlan) -> String {
-        String(localized: "\(plan.product.displayPrice)/月")
+        plan.offer.period == .year
+            ? String(localized: "\(plan.product.displayPrice)/年")
+            : String(localized: "\(plan.product.displayPrice)/月")
+    }
+
+    private var badge: Text? {
+        switch (recommended, savingOverPacks) {
+        case (true, let saving?): Text("推荐 · 每积分比积分包便宜 \(saving)%")
+        case (true, nil): Text("推荐")
+        case (false, let saving?): Text("每积分比积分包便宜 \(saving)%")
+        case (false, nil): nil
+        }
+    }
+
+    /// A year's price by the month, rounded up so it is never below what is paid.
+    static func monthlyShare(_ plan: FishPocketPlan) -> String? {
+        guard plan.offer.period == .year else { return nil }
+        return (plan.product.price / 12).formatted(plan.product.priceFormatStyle.rounded(rule: .up))
     }
 
     var body: some View {
@@ -1492,17 +1597,35 @@ struct FishPocketPlanTile: View {
                         .font(.title3)
                         .foregroundStyle(selected ? Palette.ink : Palette.faint)
                 }
+                // Row by row, so a long line in one column takes the room the other leaves.
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: plan.name)
-                        .font(.headline)
-                    Text("每月 \(plan.monthlyAllowance.formatted()) 积分")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondary)
-                }
-                Spacer(minLength: 8)
-                Text(Self.price(plan))
-                    .font(.headline.monospacedDigit())
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: plan.name)
+                        Spacer(minLength: 0)
+                        Text(Self.price(plan)).monospacedDigit()
+                    }
+                    .font(.headline)
                     .minimumScaleFactor(0.7)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("每月 \(plan.monthlyAllowance.formatted()) 积分")
+                        Spacer(minLength: 0)
+                        if let share = Self.monthlyShare(plan) {
+                            Text("约合 \(share)/月").monospacedDigit()
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
+                    .minimumScaleFactor(0.7)
+                    if let badge {
+                        badge
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(recommended ? Palette.spot : Palette.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(recommended ? Palette.spot.opacity(0.1) : Palette.control, in: Capsule())
+                            .padding(.top, 4)
+                    }
+                }
             }
             .lineLimit(1)
             .foregroundStyle(Palette.ink)

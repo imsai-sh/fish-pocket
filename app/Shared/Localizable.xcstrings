@@ -11010,6 +11010,108 @@
         }
       }
     },
+    "%@/年" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/año"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/年"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/년"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/年"
+          }
+        }
+      }
+    },
+    "%@（按年）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (yearly)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (anual)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（年払い）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(연간)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（按年）"
+          }
+        }
+      }
+    },
+    "%@（按月）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (monthly)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (mensual)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（月払い）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(월간)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（按月）"
+          }
+        }
+      }
+    },
     "%@@%@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -64932,6 +65034,40 @@
         }
       }
     },
+    "在「管理订阅」里可以换档，也可以换成按月或按年：升级立即生效，其他更改从下次续费开始。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch plans in Manage Subscription, or between monthly and yearly: upgrades take effect right away, other changes at the next renewal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Gestionar suscripción puedes cambiar de plan o entre pago mensual y anual: las mejoras se aplican de inmediato y los demás cambios, en la próxima renovación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「サブスクリプションを管理」でプランや月払い・年払いを変更できます。アップグレードはすぐに、その他の変更は次回の更新から反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구독 관리에서 플랜을 바꾸거나 월간·연간 결제를 바꿀 수 있어요. 업그레이드는 바로 적용되고, 다른 변경은 다음 갱신부터 적용돼요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「管理訂閱」裡可以換方案，也可以改成按月或按年：升級立即生效，其他變更從下次續訂開始。"
+          }
+        }
+      }
+    },
     "在以下日期" : {
       "localizations" : {
         "en" : {
@@ -85044,6 +85180,74 @@
         }
       }
     },
+    "推荐 · 每积分比积分包便宜 %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended · %lld%% less per credit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomendado · %lld %% menos por crédito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめ · 1クレジットあたり%lld%%お得"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 · 크레딧당 가격이 팩보다 %lld%% 저렴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推薦 · 每積分比積分包便宜 %lld%%"
+          }
+        }
+      }
+    },
+    "每积分比积分包便宜 %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% less per credit than packs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %% menos por crédito que los paquetes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パックより1クレジットあたり%lld%%お得"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크레딧당 가격이 팩보다 %lld%% 저렴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每積分比積分包便宜 %lld%%"
+          }
+        }
+      }
+    },
     "推进群目标" : {
       "localizations" : {
         "en" : {
@@ -104316,6 +104520,142 @@
         }
       }
     },
+    "约合 %@/月" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@/month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@/mes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@/月"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "월 약 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約 %@/月"
+          }
+        }
+      }
+    },
+    "按年" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年払い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연간"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年"
+          }
+        }
+      }
+    },
+    "按年 · 省 %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yearly · Save %lld%%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual · Ahorra %lld %%"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年払い · %lld%%お得"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연간 · %lld%% 절약"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年 · 省 %lld%%"
+          }
+        }
+      }
+    },
+    "按月" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensual"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月払い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "월간"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按月"
+          }
+        }
+      }
+    },
     "每月 %@ 积分，当月有效" : {
       "localizations" : {
         "en" : {
@@ -104380,6 +104720,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每月自動續訂，可隨時在 App Store 取消。"
+          }
+        }
+      }
+    },
+    "积分按月发放。每年自动续费，可随时在 App Store 取消。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credits arrive every month. Renews automatically every year. Cancel anytime in the App Store."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los créditos llegan cada mes. Se renueva automáticamente cada año. Cancela cuando quieras en el App Store."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クレジットは毎月付与されます。毎年自動更新され、App Store でいつでも解約できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크레딧은 매월 지급돼요. 매년 자동 갱신되며, App Store에서 언제든 취소할 수 있어요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "積分按月發放。每年自動續訂，可隨時在 App Store 取消。"
           }
         }
       }
@@ -140511,36 +140885,36 @@
         }
       }
     },
-    "允许发送使用统计：只记录功能的使用和出错情况，用来改进 App 和排查问题，不包含聊天记录、文件和你写的任何内容。" : {
+    "允许发送使用统计，不含聊天和你写的任何内容" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow sending usage statistics: only how features are used and where errors happen, to improve the app and look into problems. No chat history, files or anything you write."
+            "value" : "Send usage statistics. Never your chats or anything you write"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir el envío de estadísticas de uso: solo cómo se usan las funciones y dónde hay errores, para mejorar la app e investigar problemas. Sin historial de chat, archivos ni nada de lo que escribas."
+            "value" : "Enviar estadísticas de uso, nunca tus chats ni lo que escribes"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "利用統計の送信を許可：機能の使われ方とエラーだけを記録し、アプリの改善と問題の調査に使います。チャット履歴、ファイル、あなたが書いた内容は含みません。"
+            "value" : "利用統計を送信（チャットや入力した内容は含みません）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용 통계 보내기 허용: 기능 사용 현황과 오류만 기록해 앱 개선과 문제 확인에 써요. 채팅 기록, 파일, 직접 쓴 내용은 포함하지 않아요."
+            "value" : "사용 통계 보내기(대화나 직접 쓴 내용은 제외)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許傳送使用統計：只記錄功能的使用和出錯情況，用來改進 App 和排查問題，不包含聊天紀錄、檔案和你寫的任何內容。"
+            "value" : "允許傳送使用統計，不含聊天和你寫的任何內容"
           }
         }
       }
