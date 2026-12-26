@@ -498,26 +498,95 @@ extension BrowserPage {
             throw BrowserAgentError("This page has not been read since it loaded, so its element numbers are unknown. Call `read` first and use the numbers it shows.")
         }
         let cwd = EnginePath.workingDirectory(of: caller)
-        var files: [[String: Any]] = []
-        var total = 0
-        for path in paths {
-            let absolute = EnginePath.absolute(path, cwd: cwd)
-            guard let data = FileManager.default.contents(atPath: try EnginePath.real(absolute)) else {
+        let urls = try paths.map { path in
+            let url = URL(fileURLWithPath: try EnginePath.real(EnginePath.absolute(path, cwd: cwd))).resolvingSymlinksInPath()
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+                  FileManager.default.isReadableFile(atPath: url.path) else {
                 throw BrowserAgentError("'\(path)' could not be read; is it a file?")
             }
-            total += data.count
-            guard total <= 30_000_000 else { throw BrowserAgentError("The files come to more than 30 MB; upload fewer at a time.") }
-            let name = (absolute as NSString).lastPathComponent
-            let type = UTType(filenameExtension: (name as NSString).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            files.append(["name": name, "type": type, "data": data.base64EncodedString()])
+            return url
         }
-        let result = try await run("return await __dshBrowser.upload(index, files)", arguments: ["index": index, "files": files], timeout: 30) as? [String: Any]
+        // The name the agent gave, which a link's target may not have.
+        let names = paths.map { (EnginePath.absolute($0, cwd: cwd) as NSString).lastPathComponent }
+        var result: [String: Any]?
+        if #available(iOS 18.4, *), names == urls.map(\.lastPathComponent) {
+            result = try await handOver(urls, index: index)
+        }
+        if result == nil { result = try await putIn(urls, names: names, index: index) }
         let message = result?["message"] as? String ?? "upload done."
         if result?["success"] as? Bool == false { throw BrowserAgentError(message) }
         await settle(navigating: false)
         var state = try await agentRead()
         state["action"] = message
         return state
+    }
+
+    /// 系统的办法：网页要文件时由 App 直接给路径，文件不进内存，多大都行。网页没来要（比如选文件夹的
+    /// 输入框、停用的输入框）时返回 nil。
+    @available(iOS 18.4, *)
+    private func handOver(_ urls: [URL], index: Int) async throws -> [String: Any]? {
+        let panel = UploadPanel(urls, page: self)
+        webView.uiDelegate = panel
+        defer {
+            webView.uiDelegate = self
+            withExtendedLifetime(panel) {}
+        }
+        let files = urls.map { ["name": $0.lastPathComponent] }
+        let result = try await run(
+            "return await __dshBrowser.upload(index, files, true)", arguments: ["index": index, "files": files], timeout: 30) as? [String: Any]
+        return result?["unpicked"] as? Bool == true ? nil : result
+    }
+
+    /// iOS 18.4 以前没有上面的接口：把文件一段段送进网页，在那里拼起来。整份文件都占网页进程的内存，
+    /// 太大会被系统杀掉，所以有上限。
+    private func putIn(_ urls: [URL], names: [String], index: Int) async throws -> [String: Any]? {
+        let sizes = try urls.map { try $0.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0 }
+        guard sizes.reduce(0, +) <= 100_000_000 else {
+            throw BrowserAgentError("The files come to more than 100 MB, the most this file field can be given at a time; upload fewer or smaller ones.")
+        }
+        _ = try await run("__dshBrowser.stage()", timeout: 5)
+        for (n, url) in urls.enumerated() {
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            while let part = try file.read(upToCount: 3_000_000), !part.isEmpty {
+                _ = try await run("__dshBrowser.stage(n, data)", arguments: ["n": n, "data": part.base64EncodedString()], timeout: 30)
+            }
+        }
+        let files = zip(names, sizes).map { name, size -> [String: Any] in
+            let type = UTType(filenameExtension: (name as NSString).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            return ["name": name, "type": type, "size": size]
+        }
+        return try await run(
+            "return await __dshBrowser.upload(index, files, false)", arguments: ["index": index, "files": files], timeout: 30) as? [String: Any]
+    }
+}
+
+/// 上传的那一刻替 `BrowserPage` 当网页的 `uiDelegate`，用 Agent 选的文件回答网页，其余的事照旧交给它。
+/// 不能直接写在 `BrowserPage` 上：代理有了这个方法，用户自己点上传时系统就不再弹选择菜单了。
+@available(iOS 18.4, *)
+private final class UploadPanel: NSObject, WKUIDelegate {
+    private var files: [URL]?
+    private weak var page: BrowserPage?
+
+    init(_ files: [URL], page: BrowserPage) {
+        self.files = files
+        self.page = page
+    }
+
+    override func responds(to selector: Selector!) -> Bool {
+        super.responds(to: selector) || page?.responds(to: selector) == true
+    }
+
+    override func forwardingTarget(for selector: Selector!) -> Any? { page }
+
+    func webView(
+        _ webView: WKWebView,
+        runOpenPanelWith parameters: WKOpenPanelParameters,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping @MainActor ([URL]?) -> Void
+    ) {
+        completionHandler(files)
+        files = nil
     }
 }
 
