@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 struct ModelPicker: View {
     let model: SessionModel
     let context: ComposerContext
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var choosing = false
 
     var body: some View {
@@ -21,7 +21,7 @@ struct ModelPicker: View {
         .accessibilityLabel(Text("模型：\(context.modelName(model))") + Text(verbatim: detail.map { ", \($0)" } ?? ""))
         .sheet(isPresented: $choosing) { ModelSearchSheet(model: model, context: context).sheetNotices() }
         // MS-03: a provider's key or adapter changed; the catalog the list shows follows.
-        .onChange(of: app.modelCatalogRevision) {
+        .fpOnChange(of: app.modelCatalogRevision) {
             Task { await context.loadCatalog(app: app) }
         }
     }
@@ -115,7 +115,7 @@ struct ComposerView: View {
     var focusChanged: (Bool) -> Void = { _ in }
     /// On from opening one of the composer's sheets until it is gone; the conversation's own sheets wait for it.
     var sheetUp: Binding<Bool> = .constant(false)
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
@@ -167,8 +167,8 @@ struct ComposerView: View {
                     }
                 }
                 // The bar turns at the touch; only letting go eases back.
-                .animation(voice.holding ? nil : .snappy(duration: 0.18), value: voice.phase)
-                .animation(.snappy(duration: 0.18), value: voice.cancelArmed)
+                .animation(voice.holding ? nil : .fpSnappy(duration: 0.18), value: voice.phase)
+                .animation(.fpSnappy(duration: 0.18), value: voice.cancelArmed)
                 .composerSurface()
                 .deskPetObstacle()
         }
@@ -216,7 +216,7 @@ struct ComposerView: View {
         }
         // The library's own identifiers (`photoLibrary`), so the ＋ tray's photo row shows these ticked.
         .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: max(1, composer.remainingImageSlots), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current, photoLibrary: .shared())
-        .onChange(of: photos) { _, items in
+        .fpOnChange(of: photos) { _, items in
             Task { await loadPhotos(items) }
         }
         .fullScreenCover(isPresented: $showCamera) {
@@ -287,7 +287,7 @@ struct ComposerView: View {
         }
         .permissionConfirmation($confirmingPermission, confirm: applyPermission)
         // A popover has no `onDismiss`. A picker presented before its dismissal ends never shows.
-        .onChange(of: showTray) { _, open in
+        .fpOnChange(of: showTray) { _, open in
             if open { warmCommands() }
             guard !open, sizeClass == .regular else { return }
             Task {
@@ -295,22 +295,22 @@ struct ComposerView: View {
                 sheetClosed()
             }
         }
-        .onChange(of: showTray || showEditor || browsing != nil) { _, open in
+        .fpOnChange(of: showTray || showEditor || browsing != nil) { _, open in
             if open { sheetUp.wrappedValue = true }
         }
-        .onChange(of: composer.focusRequest) { focused = true }
-        .onChange(of: focused) { _, now in
+        .fpOnChange(of: composer.focusRequest) { focused = true }
+        .fpOnChange(of: focused) { _, now in
             // Anything that brings the keyboard back (a prompt placed, a tray choice) shows the text.
             if now { voice.mode = false }
             if now { warmCommands() }
             focusChanged(now)
         }
         // A call or the app leaving the foreground ends the hold without a touch-up: throw it away.
-        .onChange(of: scenePhase) { _, phase in if phase != .active { voice.cancel() } }
+        .fpOnChange(of: scenePhase) { _, phase in if phase != .active { voice.cancel() } }
         .onDisappear { voice.cancel() }
         // A picker closing gives the keyboard back when it was up before: typed into
         // (`/model`, `/file`) or reached from the tray while it was up.
-        .onChange(of: pickerUp) { _, open in
+        .fpOnChange(of: pickerUp) { _, open in
             if open {
                 refocus = refocus || focused
             } else {
@@ -320,9 +320,9 @@ struct ComposerView: View {
         }
         // C-99 / C-110 / C-141: catalogs and the preference follow their engine events.
         // Once read, the `/` catalog follows its events; before that it waits to be wanted.
-        .onChange(of: app.commandsRevision) { if context.commandsLoaded { Task { await context.loadCommands(model, app: app) } } }
-        .onChange(of: app.revision("permission-presets/catalog-changed")) { Task { await context.loadPermissions(app: app) } }
-        .onChange(of: app.settingsRevision) { Task { await context.loadSettings(app: app) } }
+        .fpOnChange(of: app.commandsRevision) { if context.commandsLoaded { Task { await context.loadCommands(model, app: app) } } }
+        .fpOnChange(of: app.revision("permission-presets/catalog-changed")) { Task { await context.loadPermissions(app: app) } }
+        .fpOnChange(of: app.settingsRevision) { Task { await context.loadSettings(app: app) } }
     }
 
     /// A blank conversation in the chat mode outside the 「聊天」 folder (`ChatWorkspace`): its first
@@ -410,7 +410,7 @@ struct ComposerView: View {
             }
             .inkTint()
             .padding(.trailing, tall ? 30 : 0)
-            .onGeometryChange(for: Bool.self) { $0.size.height > threeLines } action: { LayoutLoopGuard.tick("Composer.tall"); tall = $0 }
+            .fpOnGeometryChange(for: Bool.self) { $0.size.height > threeLines } action: { LayoutLoopGuard.tick("Composer.tall"); tall = $0 }
             .overlay(alignment: .topTrailing) {
                 if tall {
                     Button { refocus = true; showEditor = true } label: {
@@ -947,7 +947,7 @@ private func composerDraftBinding(_ composer: ComposerModel) -> Binding<String> 
 
 /// The draft on a page of its own, for text too long for the input.
 private struct DraftEditor: View {
-    @Bindable var composer: ComposerModel
+    @ObservedObject var composer: ComposerModel
     let send: () -> Void
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -1009,13 +1009,13 @@ struct FittedSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         ScrollView {
-            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("FittedSheet.height"); height = $0 }
+            content.fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("FittedSheet.height"); height = $0 }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
-        .presentationCornerRadius(36)
+        .fpPresentationCornerRadius(36)
         .presentationDragIndicator(.hidden)
-        .presentationBackground(Palette.background)
+        .fpPresentationBackground(Palette.background)
     }
 }
 

@@ -84,7 +84,7 @@ struct GuardianPasscode: View {
         .frame(maxWidth: 440)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onChange(of: entry) { _, code in
+        .fpOnChange(of: entry) { _, code in
             guard code.count == 4 else { return }
             if Wellbeing.shared.checks(code) {
                 Haptics.success()

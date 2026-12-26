@@ -22,20 +22,20 @@ private struct SessionsWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            CircularSessions(entry: entry).containerBackground(for: .widget) { Color.clear }
+            CircularSessions(entry: entry).fpWidgetBackground { Color.clear }
         case .accessoryRectangular:
-            RectangularSessions(entry: entry).containerBackground(for: .widget) { Color.clear }
+            RectangularSessions(entry: entry).fpWidgetBackground { Color.clear }
         case .accessoryInline:
-            InlineSessions(entry: entry).containerBackground(for: .widget) { Color.clear }
+            InlineSessions(entry: entry).fpWidgetBackground { Color.clear }
         case .systemMedium:
             SessionList(entry: entry, rows: 3, details: false)
-                .containerBackground(WidgetPalette.background, for: .widget)
+                .fpWidgetBackground { WidgetPalette.background }
         case .systemLarge:
             SessionList(entry: entry, rows: 6, details: true)
-                .containerBackground(WidgetPalette.background, for: .widget)
+                .fpWidgetBackground { WidgetPalette.background }
         default:
             SmallSessions(entry: entry)
-                .containerBackground(WidgetPalette.background, for: .widget)
+                .fpWidgetBackground { WidgetPalette.background }
         }
     }
 }

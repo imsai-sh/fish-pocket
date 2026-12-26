@@ -141,8 +141,14 @@ struct MiniAppsWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Mini Apps"
     static var description = IntentDescription("选择小组件里放哪些 Mini App。")
 
-    @Parameter(title: "Mini Apps", size: [.systemSmall: 1, .systemMedium: 4])
+    // `size:` (how many apps each widget family shows) is iOS 18; on 16 the list is free-form.
+    @Parameter(title: "Mini Apps")
     var apps: [MiniAppEntity]?
 
     init() {}
+
+    // iOS 16 has no default implementation for a widget configuration intent.
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
 }

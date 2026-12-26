@@ -34,7 +34,7 @@ extension EnvironmentValues {
 /// button is in. Over the Bot tab, and over a Bot's chat or a group elsewhere (`WellbeingGate`).
 struct BotAccessCard: View {
     let gate: Wellbeing.Gate
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     /// Bumped by a touch on the page under it: the card gives a nod.
     @State private var nudge = 0
 
@@ -275,7 +275,7 @@ struct AgeChoice: View {
     private func choice(_ group: WellbeingProfile.AgeGroup, picked: Bool) -> some View {
         Button {
             Haptics.select()
-            withAnimation(.smooth) { age = group }
+            withAnimation(.fpSmooth) { age = group }
         } label: {
             Text(group.title)
                 .font(.subheadline.weight(.semibold))

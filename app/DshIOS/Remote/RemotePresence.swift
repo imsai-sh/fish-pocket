@@ -1,6 +1,6 @@
 import ActivityKit
 import Foundation
-import Observation
+import Combine
 import UIKit
 
 /// The sessions on a computer that the phone answers for, outside their conversations. The
@@ -14,6 +14,7 @@ final class RemotePresence {
     private weak var app: AppModel?
     /// Requests already said.
     private var announced: Set<String> = []
+    private let observation = ObservationToken()
 
     private init() {}
 
@@ -24,10 +25,10 @@ final class RemotePresence {
 
     private func observe() {
         guard let app else { return }
-        let (attention, requests) = withObservationTracking { (app.remote.attention, app.remote.requests) } onChange: { [weak self] in
+        observation.watch([app.objectWillChange, app.remote.objectWillChange]) { [weak self] in
             Task { @MainActor in self?.observe() }
         }
-        announce(attention, requests: requests, in: app)
+        announce(app.remote.attention, requests: app.remote.requests, in: app)
     }
 
     /// A request waits where the user is not looking: in the app a toast with the way there;

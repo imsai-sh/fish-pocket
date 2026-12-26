@@ -17,22 +17,22 @@ struct ActivityPage: View {
     /// Opens a conversation, a Bot's chat or a group where the shell shows them.
     let open: (RunningWork.Place) -> Void
 
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 静音音频 and 仅在有未完成任务或计划时, for the top card (`KeepAliveSection` in 设置 sets them).
     @AppStorage(BackgroundKeeper.enabledKey) private var keepAlive = true
     @AppStorage(BackgroundKeeper.onDemandKey) private var onDemand = BackgroundKeeper.onDemandDefault
     @State private var stopping: JobRow?
     @State private var output: JobRow?
-    @State private var catalog = ScheduleCatalog()
+    @StateObject private var catalog = ScheduleCatalog()
     @State private var shownBrowser: BrowserModel?
-    @State private var alarms = AppAlarms()
+    @StateObject private var alarms = AppAlarms()
     @State private var removingAlarm: AppAlarm?
-    @State private var jobs = ShownJobs()
+    @StateObject private var jobs = ShownJobs()
     @State private var showingChatApps = false
-    @State private var nowPlaying = NowPlaying.shared
+    @StateObject private var nowPlaying = NowPlaying.shared
     @State private var playingOpen = false
-    @State private var background = MiniAppBackground.shared
+    @StateObject private var background = MiniAppBackground.shared
 
     /// How many of a kind the page lists before the row to all of them.
     fileprivate static let first = 3
@@ -182,10 +182,10 @@ struct ActivityPage: View {
         .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
         .inkTint()
-        .navigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
+        .fpNavigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
         .navigationDestination(isPresented: $showingChatApps) { BotIMPage() }
         .sheet(isPresented: $playingOpen) { NowPlayingSheet() }
-        .onChange(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
+        .fpOnChange(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
         .onAppear { jobs.wake(app.liveJobs) }
         .stopJobDialog($stopping) { job in Task { await stop(job, app: app) } }
         // A sheet, as a link from the chat opens it: a look at the page, put away with the chevron.
@@ -315,8 +315,8 @@ struct ActivityPage: View {
             }
             .padding(.vertical, 4)
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollClipDisabled()
+        .fpContentMargins(horizontal: 20)
+        .fpScrollClipDisabled()
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
     }
@@ -424,8 +424,7 @@ struct ActivityPage: View {
 /// goes before it could be read, and would make the list jump. Newest first. One that ends while
 /// listed stays a moment, marked ended, then fades out, so a row does not vanish under the finger.
 @MainActor
-@Observable
-final class ShownJobs {
+final class ShownJobs: ObservableObject {
     struct Item: Identifiable, Hashable {
         let job: JobRow
         /// It has ended since it was listed.
@@ -436,10 +435,10 @@ final class ShownJobs {
     /// How long a job runs before it is listed.
     static let settle: TimeInterval = 5
 
-    private var ended: [JobRow] = []
+    @Published private var ended: [JobRow] = []
     /// Bumped when a job comes of age, so the lists read again.
-    private var tick = 0
-    @ObservationIgnored private var waking: Task<Void, Never>?
+    @Published private var tick = 0
+    @Published private var waking: Task<Void, Never>?
 
     func items(_ live: [JobRow], now: Date = .now) -> [Item] {
         _ = tick
@@ -483,7 +482,7 @@ private struct JobLine: View {
     @Binding var output: JobRow?
     @Binding var stopping: JobRow?
     let open: (RunningWork.Place) -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     var body: some View {
         let job = item.job
@@ -554,7 +553,7 @@ private struct JobLine: View {
 /// have none of their own, the examples, which the section's footer then says they are. A tap
 /// opens one. Last, a tile to have the agent make another.
 private struct ActivityMiniApps: View {
-    @State private var store = MiniAppStore.shared
+    @StateObject private var store = MiniAppStore.shared
 
     /// What the row shows: the person's own, or while there are none, the examples.
     @MainActor
@@ -570,7 +569,7 @@ private struct ActivityMiniApps: View {
 
     /// Under the row while it shows the examples.
     struct ExamplesNote: View {
-        @State private var store = MiniAppStore.shared
+        @StateObject private var store = MiniAppStore.shared
 
         var body: some View {
             if ActivityMiniApps.shown(store).examples {
@@ -609,8 +608,8 @@ private struct ActivityMiniApps: View {
             }
             .padding(.vertical, 12)
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollClipDisabled()
+        .fpContentMargins(horizontal: 20)
+        .fpScrollClipDisabled()
         .listRowInsets(EdgeInsets())
         .onAppear { store.loadIfNeeded() }
     }
@@ -630,7 +629,7 @@ private struct ActivityMiniApps: View {
 private struct BackgroundAppLine: View {
     let app: MiniApp
     let entry: MiniAppBackground.Entry
-    @State private var background = MiniAppBackground.shared
+    @StateObject private var background = MiniAppBackground.shared
 
     var body: some View {
         Button {
@@ -668,7 +667,7 @@ private struct BackgroundAppLine: View {
 
 /// Every Mini App running in the background, past the 活动 tab's first three.
 private struct ActivityBackgroundApps: View {
-    @State private var background = MiniAppBackground.shared
+    @StateObject private var background = MiniAppBackground.shared
 
     var body: some View {
         List {
@@ -677,7 +676,7 @@ private struct ActivityBackgroundApps: View {
             }
         }
         .navigationTitle("后台运行的 Mini App")
-        .toolbarTitleDisplayMode(.inline)
+        .fpToolbarTitleDisplayMode(.inline)
     }
 }
 
@@ -685,7 +684,7 @@ private struct ActivityBackgroundApps: View {
 private struct ActivityJobs: View {
     let jobs: ShownJobs
     let open: (RunningWork.Place) -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var output: JobRow?
     @State private var stopping: JobRow?
     @State private var query = ""
@@ -707,8 +706,8 @@ private struct ActivityJobs: View {
         .modifier(SearchWhenLong(long: all.count > 6, text: $query))
         .navigationTitle(Text("后台任务"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
-        .onChange(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
+        .fpNavigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
+        .fpOnChange(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
         .onAppear { jobs.wake(app.liveJobs) }
         .stopJobDialog($stopping) { job in Task { await stop(job, app: app) } }
     }
@@ -731,8 +730,8 @@ private func stop(_ job: JobRow, app: AppModel) async {
 private struct ActivityJobOutput: View {
     let sessionId: String
     let job: JobRow
-    @Environment(AppModel.self) private var app
-    @State private var jobs = JobsModel()
+    @EnvironmentObject private var app: AppModel
+    @StateObject private var jobs = JobsModel()
 
     var body: some View {
         JobOutputView(sessionId: sessionId, jobs: jobs, job: job)
@@ -865,7 +864,7 @@ private struct AlarmRemoval: ViewModifier {
     let alarm: AppAlarm
     @Binding var removing: AppAlarm?
     let alarms: AppAlarms
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     func body(content: Content) -> some View {
         content.confirmationDialog("删除这个闹钟？", isPresented: Binding(get: { removing?.id == alarm.id }, set: { if !$0 { removing = nil } }),
@@ -913,7 +912,7 @@ private struct ActivityAlarms: View {
 /// orders them.
 private struct ActivityInbox: View {
     let open: (RunningWork.Place) -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     var body: some View {
         List {
@@ -934,7 +933,7 @@ private struct ActivityInbox: View {
 private struct InboxLine: View {
     let item: JSON
     let open: (RunningWork.Place) -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     var body: some View {
         let team = app.botTeam

@@ -8,7 +8,7 @@ import SwiftUI
 struct ImageGenCard: View {
     let call: ToolCall
     let live: Bool
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.sessionModel) private var session
 
     static let tools: Set<String> = ["generate_image", "generate_images", "edit_image"]
@@ -180,7 +180,7 @@ struct ImageGenCard: View {
 private struct ImageGenFailureCard: View {
     let call: ToolCall
     let message: String
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.sessionModel) private var session
     @State private var working = false
 

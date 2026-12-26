@@ -7,8 +7,7 @@ import SwiftUI
 /// group is asked on the same page, unless it is known already, so that minor mode covers the whole
 /// app and not only the Bots. Fish Pocket Global asks nothing.
 @MainActor
-@Observable
-final class PrivacyConsent {
+final class PrivacyConsent: ObservableObject {
     static let shared = PrivacyConsent()
 
     /// Raised when the agreements change enough to be agreed to again.
@@ -29,7 +28,7 @@ final class PrivacyConsent {
     }()
 
     /// Not agreed to yet: the app waits.
-    private(set) var needed: Bool
+    @Published private(set) var needed: Bool
 
     private init() {
         #if DEBUG
@@ -103,7 +102,7 @@ struct PrivacyConsentView: View {
                     .frame(maxWidth: .infinity, minHeight: room.size.height)
                 } }
                 // The contact fields open below the buttons: bring them up, once they are laid out.
-                .onChange(of: age?.isMinor) { _, minor in
+                .fpOnChange(of: age?.isMinor) { _, minor in
                     guard minor == true else { return }
                     Task {
                         try? await Task.sleep(for: .milliseconds(100))

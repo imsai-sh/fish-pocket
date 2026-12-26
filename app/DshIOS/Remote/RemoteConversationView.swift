@@ -9,7 +9,7 @@ struct RemoteConversationView: View {
     @Binding var selection: String?
     /// Opens the drawer; nil where the sidebar is always shown (iPad).
     var openDrawer: (() -> Void)?
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: RemoteSessionModel?
     @State private var atBottom = true
@@ -57,7 +57,7 @@ struct RemoteConversationView: View {
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
         Task { @MainActor in
             if animated {
-                withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
+                withAnimation(.fpSnappy(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
             } else {
                 proxy.scrollTo(Self.bottomId, anchor: .bottom)
             }
@@ -81,20 +81,20 @@ struct RemoteConversationView: View {
                     proxy.scrollTo(id, anchor: .top)
                 }
             })
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { timelineTop = $0 }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { timelineTop = $0 }
             .modifier(TimelineAnchor())
             .modifier(BottomFollow(atBottom: $atBottom) { scrollToBottom(proxy, animated: $0) })
             .scrollDismissesKeyboard(.immediately)
-            .scrollBounceBehavior(.always)
+            .fpScrollBounceBehavior(.always)
             // A tap off the text picked from in place lets it go.
             .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap in
                 inlineSelection.tapped(at: tap.location)
                 if !inlineSelection.isActive { dismissKeyboard() }
             })
-            .onChange(of: model.rows.last?.id) { _, _ in
+            .fpOnChange(of: model.rows.last?.id) { _, _ in
                 if case .user? = model.rows.last { atBottom = true; scrollToBottom(proxy) }
             }
-            .onChange(of: model.busy) { _, busy in if busy, atBottom { scrollToBottom(proxy) } }
+            .fpOnChange(of: model.busy) { _, busy in if busy, atBottom { scrollToBottom(proxy) } }
             .overlay(alignment: .bottomTrailing) {
                 ZStack {
                     if !atBottom, !model.rows.isEmpty {
@@ -107,7 +107,7 @@ struct RemoteConversationView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     }
                 }
-                .animation(.snappy(duration: 0.18), value: atBottom)
+                .animation(.fpSnappy(duration: 0.18), value: atBottom)
             }
         }
         .overlay { placeholder(model) }
@@ -153,13 +153,13 @@ struct RemoteConversationView: View {
                 detail = item
             }
         )))
-        .onChange(of: presented(model)?.id) { _, id in if id != nil { dismissKeyboard() } }
-        .onChange(of: waiting(model)?.id) { old, new in if let new, new != old { Haptics.warning() } }
-        .onChange(of: model.optionsRequest) { panel = .options }
+        .fpOnChange(of: presented(model)?.id) { _, id in if id != nil { dismissKeyboard() } }
+        .fpOnChange(of: waiting(model)?.id) { old, new in if let new, new != old { Haptics.warning() } }
+        .fpOnChange(of: model.optionsRequest) { panel = .options }
         // Archived from here or from another device: the main view moves on, as with a local session.
-        .onChange(of: model.meta?.archived) { _, archived in if archived == true { selection = nil } }
+        .fpOnChange(of: model.meta?.archived) { _, archived in if archived == true { selection = nil } }
         // Read once it is on screen, and again when a turn ends while it is.
-        .onChange(of: "\(model.meta?.unread == true)-\(scenePhase == .active)", initial: true) {
+        .fpOnChange(of: "\(model.meta?.unread == true)-\(scenePhase == .active)", initial: true) {
             if scenePhase == .active { app.remote.markRead(sessionId) }
         }
         .cardSheet(item: interactionBinding(model), isCard: \.isCard) { sheet(for: $0, model) }
@@ -182,7 +182,7 @@ struct RemoteConversationView: View {
         } message: { enable in
             Text(takeoverMessage(enable, model))
         }
-        .onChange(of: model.notice) { _, text in
+        .fpOnChange(of: model.notice) { _, text in
             guard let text else { return }
             model.notice = nil
             app.showToast(text, tone: .warning)
@@ -361,7 +361,7 @@ struct RemoteConversationView: View {
 /// connection stands while it is not live. A tap opens the session's menu.
 private struct RemoteTitleMenu: View {
     let model: RemoteSessionModel
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     private var subtitle: String {
         guard let meta = model.meta else { return "" }
@@ -489,7 +489,7 @@ private struct RemoteLoadOlder: View {
         ProgressView()
             .controlSize(.small)
             .frame(maxWidth: .infinity, minHeight: 36)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { inView = $0 > scroll.top }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { inView = $0 > scroll.top }
             .task(id: "\(inView)-\(model.rows.first?.id ?? "")") {
                 guard inView else { return }
                 try? await Task.sleep(for: .milliseconds(300))
@@ -569,7 +569,7 @@ private struct RemoteUserBubble: View {
 private struct RemoteImageThumb: View {
     let attachment: RemoteAttachment
     let model: RemoteSessionModel
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var image: UIImage?
     @State private var failed = false
     @State private var viewing = false

@@ -14,10 +14,10 @@ import UIKit
 /// on from one paragraph into the next (`pickedBlock`).
 @MainActor
 final class InlineSelection {
-    @MainActor @Observable
-    final class Slot {
+    @MainActor 
+    final class Slot: ObservableObject {
         /// The block whose text is picked from; nil when the message is drawn as usual.
-        fileprivate(set) var block: String?
+        @Published fileprivate(set) var block: String?
     }
 
     /// What to select once the text views are laid out: the word under the double tap, or, from
@@ -198,7 +198,7 @@ struct PickedPart: ViewModifier {
 
     func body(content: Content) -> some View {
         let runs = runs
-        content.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PickedRuns.space)) } action: { runs?.place(index, at: $0) }
+        content.fpOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(PickedRuns.space)) } action: { runs?.place(index, at: $0) }
     }
 }
 
@@ -262,7 +262,7 @@ private struct PickedBlockOver<Content: View>: View {
         let joined = PickedRuns.join(parts)
         content
             .environment(\.pickedRuns, runs)
-            .coordinateSpace(.named(PickedRuns.space))
+            .fpCoordinateSpace(PickedRuns.space)
             .overlay(alignment: .topLeading) {
                 PickableText(text: joined.text, runs: runs, layout: joined.runs)
             }
@@ -286,7 +286,7 @@ private struct PickedRun<Content: View>: View {
             }
         }
         .accessibilityHidden(true)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PickedRuns.space)) } action: { runs?.place(index, at: $0) }
+        .fpOnGeometryChange(for: CGRect.self) { $0.frame(in: .named(PickedRuns.space)) } action: { runs?.place(index, at: $0) }
     }
 }
 
@@ -654,6 +654,7 @@ struct PickableText: UIViewRepresentable {
             view.selection?.emptied()
         }
 
+        @available(iOS 17.0, *)
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content, let openURL else { return defaultAction }
             return UIAction { _ in openURL(url) }

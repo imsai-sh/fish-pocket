@@ -73,17 +73,17 @@ private struct GlobalEditionContent: View {
 
     var body: some View {
         ScrollView {
-            page.onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            page.fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                 pageHeight = $0
                 height = pageHeight - Self.bottomRoom + chrome
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .background {
             Backdrop()
             // Spread over the bar and the buttons, so their heights are its safe area.
             Color.clear.ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+                .fpOnGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
                     chrome = $0
                     height = pageHeight - Self.bottomRoom + chrome
                 }

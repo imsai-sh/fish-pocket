@@ -155,21 +155,29 @@ private struct CallButtons: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Button(intent: ToggleCallMuteIntent()) {
-                Label(state.muted ? "取消静音" : "静音", systemImage: state.muted ? "mic.slash.fill" : "mic.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: height)
+            // Live Activity buttons (`Button(intent:)`) are iOS 17; on 16 the labels show alone.
+            if #available(iOS 17.0, *) {
+                Button(intent: ToggleCallMuteIntent()) { muteLabel }.tint(.gray)
+                Button(intent: HangUpCallIntent()) { hangUpLabel }.tint(CallTint.spot)
+            } else {
+                muteLabel
+                hangUpLabel
             }
-            .tint(.gray)
-            Button(intent: HangUpCallIntent()) {
-                Label("结束", systemImage: "phone.down.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: height)
-            }
-            .tint(CallTint.spot)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
+    }
+
+    private var muteLabel: some View {
+        Label(state.muted ? "取消静音" : "静音", systemImage: state.muted ? "mic.slash.fill" : "mic.fill")
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: height)
+    }
+
+    private var hangUpLabel: some View {
+        Label("结束", systemImage: "phone.down.fill")
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: height)
     }
 }
 

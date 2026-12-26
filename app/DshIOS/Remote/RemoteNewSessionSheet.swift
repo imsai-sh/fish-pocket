@@ -12,7 +12,7 @@ struct RemoteSessionTarget: Identifiable, Equatable {
 /// The agent's model and permission are its own defaults unless changed here.
 struct RemoteNewSessionSheet: View {
     let target: RemoteSessionTarget
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var deviceId = ""
@@ -120,7 +120,7 @@ struct RemoteNewSessionSheet: View {
                             .lineLimit(3...8)
                             .focused($typing)
                             // A line more and it grows into the keyboard; the list does not follow it.
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+                            .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
                                 LayoutLoopGuard.tick("RemoteNewSessionSheet.message")
                                 showMessage(scroller)
                             }
@@ -135,7 +135,7 @@ struct RemoteNewSessionSheet: View {
                 .modifier(RowsAboveMessage(rows: aboveMessage) { showMessage(scroller) })
                 // The room above the keyboard changed: it came up, changed height, or the screen turned.
                 // From the list's own layout: the keyboard's notices come before the list has moved.
-                .onGeometryChange(for: [CGFloat].self) { [$0.size.width, $0.size.height, $0.safeAreaInsets.bottom] } action: { _ in
+                .fpOnGeometryChange(for: [CGFloat].self) { [$0.size.width, $0.size.height, $0.safeAreaInsets.bottom] } action: { _ in
                     LayoutLoopGuard.tick("RemoteNewSessionSheet.room")
                     showMessage(scroller)
                     // When the screen turns, the list goes back to where it was once the turn is over,
@@ -160,7 +160,7 @@ struct RemoteNewSessionSheet: View {
         .inkTint()
         .interactiveDismissDisabled(creating)
         .onAppear(perform: seed)
-        .onChange(of: deviceId) { deviceChanged() }
+        .fpOnChange(of: deviceId) { deviceChanged() }
         .task(id: deviceId) { if !deviceId.isEmpty { await remote.loadAgents(on: deviceId); pickAgent() } }
         .task(id: "\(deviceId)/\(agentId)") { await prepare() }
     }
@@ -289,7 +289,7 @@ private struct RowsAboveMessage: ViewModifier {
                 show()
             }
         } else {
-            content.onChange(of: rows) { show() }
+            content.fpOnChange(of: rows) { show() }
         }
     }
 }

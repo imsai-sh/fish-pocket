@@ -8,7 +8,7 @@ struct OnboardingKeySheet: View {
     /// Fish Pocket's page once this sheet is gone, when the build has the service (as `SignInSheet`'s).
     var useFishPocket: (() -> Void)?
     let finish: () -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var key = ""
     @State private var reveal = false
     @State private var busy = false

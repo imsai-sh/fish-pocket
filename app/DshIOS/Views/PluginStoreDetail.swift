@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One plugin of a market: what it does, whether this DSH accepts it, and where it comes from.
 struct StoreEntryDetail: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let listing: StoreEntry
     let model: PluginStoreModel
     let install: (MarketChoice) -> Void
@@ -173,9 +173,9 @@ struct StoreEntryDetail: View {
                     Text(runState.text).font(.footnote).foregroundStyle(runState.problem ? Palette.removed : Palette.secondary)
                 }
             }
-            .animation(.snappy(duration: 0.25), value: updatingThis)
-            .animation(.snappy(duration: 0.25), value: update == nil)
-            .onChange(of: updated) { _, version in if let version { refreshListing(until: version) } }
+            .animation(.fpSnappy(duration: 0.25), value: updatingThis)
+            .animation(.fpSnappy(duration: 0.25), value: update == nil)
+            .fpOnChange(of: updated) { _, version in if let version { refreshListing(until: version) } }
         } else if entry.installable, !removed, let version = entry.version {
             Button("安装 \(entry.versionNumber)") { install(MarketChoice(entry: entry.json, version: version)) }
                 .buttonStyle(.capsule(height: 48))
@@ -364,7 +364,7 @@ private struct StoreCaption: View {
 
 /// The package's long description, as the Host reads it from the version's source.
 private struct StoreReadmePage: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let entry: StoreEntry
     let url: String
     @State private var markdown: String?
@@ -443,7 +443,7 @@ private struct StoreReadmePage: View {
 
 /// 安装「{name}」？ with where it comes from, then the install sheet.
 struct StoreInstallConfirm: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     let choice: MarketChoice
     let marketTitle: String?
@@ -501,7 +501,7 @@ struct StoreInstallConfirm: View {
         }
         .padding(20)
         .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PluginStoreDetail.height"); height = $0 }
+        .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PluginStoreDetail.height"); height = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Palette.background)
         .presentationDetents([.height(height)])
@@ -558,7 +558,7 @@ struct StoreWebUINote: View {
 
 /// 询问 AI: leaves for a new conversation that already holds the plugin and its install.
 struct PluginAskRow: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let caption: LocalizedStringKey
     let question: () -> String
 

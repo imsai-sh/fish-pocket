@@ -75,17 +75,17 @@ private struct NoticeContent: View {
 
     var body: some View {
         ScrollView {
-            page.onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            page.fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                 pageHeight = $0
                 height = pageHeight - Self.bottomRoom + chrome
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .background {
             Palette.grouped.ignoresSafeArea()
             // Spread over the bar and the buttons, so their heights are its safe area.
             Color.clear.ignoresSafeArea()
-                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+                .fpOnGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
                     chrome = $0
                     height = pageHeight - Self.bottomRoom + chrome
                 }
@@ -107,7 +107,7 @@ private struct NoticeContent: View {
                 Image(systemName: "megaphone.fill")
                     .font(.system(size: 30, weight: .semibold))
                     .foregroundStyle(Palette.onInk)
-                    .symbolEffect(.bounce, value: nod)
+                    .fpSymbolBounce(value: nod)
                     .frame(width: 72, height: 72)
                     .background(Palette.ink, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .overlay(alignment: .topTrailing) {

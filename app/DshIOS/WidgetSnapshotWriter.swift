@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Combine
 import WidgetKit
 
 /// Keeps the widgets' snapshot (`WidgetSnapshot`) in step with the app: rewritten
@@ -29,6 +29,7 @@ final class WidgetSnapshotWriter {
     private var runningSince: [String: Date] = [:]
     private var pendingWrite: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
+    private let observation = ObservationToken()
 
     private init() {}
 
@@ -45,10 +46,10 @@ final class WidgetSnapshotWriter {
 
     private func observe() {
         guard let app else { return }
-        let next = withObservationTracking { Self.snapshot(of: app) } onChange: { [weak self] in
+        observation.watch([app.objectWillChange, app.remote.objectWillChange]) { [weak self] in
             Task { @MainActor in self?.observe() }
         }
-        apply(next)
+        apply(Self.snapshot(of: app))
     }
 
     private func apply(_ snapshot: WidgetSnapshot) {

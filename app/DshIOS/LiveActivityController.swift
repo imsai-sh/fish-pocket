@@ -1,6 +1,6 @@
 import ActivityKit
 import Foundation
-import Observation
+import Combine
 import SwiftUI
 
 /// Mirrors agent work onto one Live Activity while the user is away from it: the phone's own
@@ -41,6 +41,7 @@ final class LiveActivityController {
     /// When the activity was last updated; a new step alone waits out `stepInterval` from then.
     private var lastSent = Date.distantPast
     private var pendingStep: Task<Void, Never>?
+    private let observation = ObservationToken()
     /// ActivityKit budgets updates: a turn of dozens of tool calls must not send one per call.
     private static let stepInterval: TimeInterval = 1.5
 
@@ -86,7 +87,9 @@ final class LiveActivityController {
         hold(Self.runningSessions(in: app).first?.id)
         let held = held
         // A voice call has its own activity (`CallActivity`): the agent's waits until it ends.
-        let next = withObservationTracking { CallCenter.shared.active ? nil : Self.state(of: app, held: held) } onChange: { [weak self] in
+        var watched: [ObservableObjectPublisher] = [CallCenter.shared.objectWillChange, app.objectWillChange, app.remote.objectWillChange]
+        if let held { watched.append(held.objectWillChange) }
+        observation.watch(watched) { [weak self] in
             // Not at once: what it reads changes with every piece of a reply as it streams, and
             // the activity is not drawn that often. A few times a second is as fresh as it shows.
             Task { @MainActor in
@@ -94,7 +97,7 @@ final class LiveActivityController {
                 self?.observe()
             }
         }
-        apply(next)
+        apply(CallCenter.shared.active ? nil : Self.state(of: app, held: held))
     }
 
     /// Follows the session whose step the activity shows.

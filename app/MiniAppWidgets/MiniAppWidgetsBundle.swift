@@ -10,27 +10,48 @@ struct MiniAppWidgetsBundle: WidgetBundle {
     }
 }
 
-struct MiniAppWidget: Widget {
+/// iOS 17's widget: each placed widget picks its Mini App (`MiniAppWidgetChoice`).
+@available(iOS 17.0, *)
+struct MiniAppWidgetIntentWidget: Widget {
     var body: some WidgetConfiguration {
         let widget = AppIntentConfiguration(kind: MiniAppWidgetFiles.kind, intent: MiniAppWidgetChoice.self, provider: MiniAppWidgetProvider()) { entry in
             MiniAppWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("我的小组件")
         .description("你的 Mini App 自带的小组件。")
-        .supportedFamilies(Self.families)
+        .supportedFamilies(widgetFamilies)
         // The margins are the picture's own (`MiniAppWidgetPictureView.margin`), the same everywhere.
         .contentMarginsDisabled()
         // Asks which one as soon as it is placed; before iOS 18 the empty widget says how to choose.
         if #available(iOS 18.0, *) { return widget.promptsForUserConfiguration() }
         return widget
     }
+}
+
+/// iOS 16's widget: `AppIntentConfiguration` is iOS 17, so it cannot pick a Mini App and says
+/// how to choose one in its own words (`MiniAppWidgetEntryView`).
+struct MiniAppWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: MiniAppWidgetFiles.kind, provider: LegacyMiniAppWidgetProvider()) { entry in
+            MiniAppWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("我的小组件")
+        .description("你的 Mini App 自带的小组件。")
+        .supportedFamilies(widgetFamilies)
+        .contentMarginsDisabled()
+    }
 
     private static var families: [WidgetFamily] {
-        // The wide extra-large one is the iPad's only.
-        var families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
-        if #available(iOS 27.0, *) { families.append(.systemExtraLargePortrait) }
-        return families
+        widgetFamilies
     }
+}
+
+/// The sizes the Mini App widgets come in.
+private var widgetFamilies: [WidgetFamily] {
+    // The wide extra-large one is the iPad's only.
+    var families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
+    if #available(iOS 27.0, *) { families.append(.systemExtraLargePortrait) }
+    return families
 }
 
 /// What a placed widget shows.
@@ -61,32 +82,64 @@ struct MiniAppWidgetEntry: TimelineEntry {
     var size = CGSize.zero
 }
 
+@available(iOS 17.0, *)
 struct MiniAppWidgetProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> MiniAppWidgetEntry {
-        MiniAppWidgetEntry(date: .now, content: .choose(any: true))
+        MiniAppWidgetLoader.placeholder()
     }
 
     func snapshot(for configuration: MiniAppWidgetChoice, in context: Context) async -> MiniAppWidgetEntry {
+        await MiniAppWidgetLoader.snapshot(chosenId: configuration.widget?.id, context: context)
+    }
+
+    func timeline(for configuration: MiniAppWidgetChoice, in context: Context) async -> Timeline<MiniAppWidgetEntry> {
+        await MiniAppWidgetLoader.timeline(chosenId: configuration.widget?.id, context: context)
+    }
+}
+
+/// iOS 16 has no `AppIntentConfiguration`: a placed widget shows no picked Mini App and says how
+/// to choose one.
+struct LegacyMiniAppWidgetProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MiniAppWidgetEntry {
+        MiniAppWidgetLoader.placeholder()
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (MiniAppWidgetEntry) -> Void) {
+        Task { completion(await MiniAppWidgetLoader.snapshot(chosenId: nil, context: context)) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MiniAppWidgetEntry>) -> Void) {
+        Task { completion(await MiniAppWidgetLoader.timeline(chosenId: nil, context: context)) }
+    }
+}
+
+/// What both providers load: the drawings of the chosen Mini App's widget, or why there are none.
+enum MiniAppWidgetLoader {
+    static func placeholder() -> MiniAppWidgetEntry {
+        MiniAppWidgetEntry(date: .now, content: .choose(any: true))
+    }
+
+    static func snapshot(chosenId: String?, context: TimelineProviderContext) async -> MiniAppWidgetEntry {
         // In the gallery there is no choice yet: the first one that has this size stands for them.
         let index = MiniAppWidgetIndex.read()
         let size = Self.size(context.family)
-        let info = configuration.widget.flatMap { index.widget($0.id) } ?? (context.isPreview ? index.widgets.first { $0.layout(for: size) != nil } : nil)
+        let info = chosenId.flatMap { index.widget($0) } ?? (context.isPreview ? index.widgets.first { $0.layout(for: size) != nil } : nil)
         guard let info else { return MiniAppWidgetEntry(date: .now, content: .choose(any: !index.widgets.isEmpty)) }
         return await entries(info, index, context, atMost: 1).entries.first ?? MiniAppWidgetEntry(date: .now, content: .waiting(info))
     }
 
-    func timeline(for configuration: MiniAppWidgetChoice, in context: Context) async -> Timeline<MiniAppWidgetEntry> {
+    static func timeline(chosenId: String?, context: TimelineProviderContext) async -> Timeline<MiniAppWidgetEntry> {
         let index = MiniAppWidgetIndex.read()
-        guard let chosen = configuration.widget else {
+        guard let chosenId else {
             return Timeline(entries: [MiniAppWidgetEntry(date: .now, content: .choose(any: !index.widgets.isEmpty))], policy: .never)
         }
-        guard let info = index.widget(chosen.id) else {
+        guard let info = index.widget(chosenId) else {
             return Timeline(entries: [MiniAppWidgetEntry(date: .now, content: .gone)], policy: .never)
         }
         return await entries(info, index, context, atMost: MiniAppWidgetLimits.moments)
     }
 
-    private func entries(_ info: MiniAppWidgetInfo, _ index: MiniAppWidgetIndex, _ context: Context, atMost: Int) async -> Timeline<MiniAppWidgetEntry> {
+    static func entries(_ info: MiniAppWidgetInfo, _ index: MiniAppWidgetIndex, _ context: TimelineProviderContext, atMost: Int) async -> Timeline<MiniAppWidgetEntry> {
         func only(_ content: MiniAppWidgetEntry.Content) -> Timeline<MiniAppWidgetEntry> {
             Timeline(entries: [MiniAppWidgetEntry(date: .now, content: content)], policy: .never)
         }

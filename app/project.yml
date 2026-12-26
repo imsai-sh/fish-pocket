@@ -2,7 +2,7 @@ name: DshIOS
 options:
   bundleIdPrefix: com.wsw
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "16.2"
     # The watch app (DshWatch): what an iPhone on iOS 17 pairs with.
     watchOS: "10.0"
   createIntermediateGroups: true
@@ -21,6 +21,9 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # The vendored native frameworks (FFmpeg, libgit2, NodeMobile) ship arm64 only,
+    # and the app's own native code (AEC3's WebRTC) has NEON paths: arm64 everywhere.
+    ARCHS: arm64
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # One version everywhere: the app, its extension, the App Store and the `v<version>` release tag.
@@ -182,7 +185,7 @@ targetTemplates:
       - sdk: HomeKit.framework
       # native/ios-native 的 photos：读相册元数据、导出一张给本机识别。不增不改不删。
       - sdk: Photos.framework
-      # native/ios-native 的 alarm：真闹钟。weak link 不能省——部署目标是 17.0，
+      # native/ios-native 的 alarm：真闹钟。weak link 不能省——部署目标是 16.2，
       # AlarmKit 要 26.0，强链接会让 17–25 的机器在 dyld 阶段就起不来，而不是
       # 用到这个能力才失败。
       - sdk: AlarmKit.framework
@@ -486,7 +489,7 @@ targetTemplates:
         DshURLScheme: $(DSH_URL_SCHEME)
     dependencies:
       # 闹钟的锁屏呈现（AlarmActivity.swift）要它。和 App target 同理：部署目标
-      # 是 17.0，AlarmKit 要 26.0，必须 weak link。
+      # 是 16.2，AlarmKit 要 26.0，必须 weak link。
       - sdk: AlarmKit.framework
         weak: true
     entitlements:
@@ -507,6 +510,8 @@ targetTemplates:
       - path: MiniAppWidgets
       - path: MiniAppWidgetKit
       - path: Shared/DshLink.swift
+      # iOS 16 的小组件背景替身（containerBackground 是 iOS 17 起才有）。
+      - path: Shared/Compat/WidgetCompat.swift
       - path: Shared/Localizable.xcstrings
       - path: DshIOS/Core/JSON.swift
       # What a Mini App's script has outside a page, the same files the app runs them with.
@@ -543,6 +548,8 @@ targetTemplates:
       - path: ShareExtension
       - path: Shared/ShareInbox.swift
       - path: Shared/DshLink.swift
+      # iOS 16 的 ContentUnavailableView 替身（iOS 17 起才有）。
+      - path: Shared/Compat/ContentUnavailableCompat.swift
       # Its strings live in the app's catalog: scripts/sync-strings.sh collects them with the app's.
       - path: Shared/Localizable.xcstrings
     info:

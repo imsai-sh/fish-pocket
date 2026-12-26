@@ -27,7 +27,7 @@ final class CallWindow {
         }
         guard let window, let host else { return }
         window.overrideUserInterfaceStyle = Self.appStyle(in: scene, besides: window)
-        host.rootView = AnyView(CallScreen(call: call).environment(call.app))
+        host.rootView = AnyView(CallScreen(call: call).fpEnvironment(call.app))
         host.view.accessibilityViewIsModal = true
         let bounds = scene.coordinateSpace.bounds
         guard window.isHidden else {
@@ -109,7 +109,7 @@ final class CallBubbleWindow: NSObject {
         }
         guard let window, let host else { return }
         window.overrideUserInterfaceStyle = CallWindow.appStyle(in: scene, besides: window)
-        host.rootView = AnyView(CallBubble(call: call).environment(call.app))
+        host.rootView = AnyView(CallBubble(call: call).fpEnvironment(call.app))
         window.frame = frame(in: scene)
         guard window.isHidden else { return }
         window.alpha = 0
@@ -185,7 +185,7 @@ final class CallBubbleWindow: NSObject {
 /// while she thinks; under it the name and how the call stands; at the bottom three round
 /// buttons, with a card above them when something needs the user. At the top, small, the AI label.
 struct CallScreen: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let call: VoiceCall
     @State private var settingsOpen = false
 
@@ -226,7 +226,7 @@ struct CallScreen: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.3), value: call.ended)
+        .animation(.fpSmooth(duration: 0.3), value: call.ended)
         .sheet(isPresented: $settingsOpen) {
             NavigationStack {
                 VoiceCallSettingsPage()
@@ -298,10 +298,10 @@ struct CallScreen: View {
             .disabled(call.ended)
         }
         .frame(maxWidth: 520)
-        .animation(.smooth(duration: 0.35), value: call.idleDeadline)
-        .animation(.smooth(duration: 0.35), value: call.waitingOnUser)
-        .animation(.smooth(duration: 0.35), value: call.notice)
-        .animation(.smooth(duration: 0.35), value: Wellbeing.shared.pending)
+        .animation(.fpSmooth(duration: 0.35), value: call.idleDeadline)
+        .animation(.fpSmooth(duration: 0.35), value: call.waitingOnUser)
+        .animation(.fpSmooth(duration: 0.35), value: call.notice)
+        .animation(.fpSmooth(duration: 0.35), value: Wellbeing.shared.pending)
     }
 }
 
@@ -323,7 +323,7 @@ private struct CallStatusLine: View {
         }
         .font(.subheadline)
         .foregroundStyle(Palette.secondary)
-        .animation(.smooth(duration: 0.25), value: phaseText)
+        .animation(.fpSmooth(duration: 0.25), value: phaseText)
     }
 
     private var phaseText: String {
@@ -380,8 +380,8 @@ struct CallAvatar: View {
         }
         // Room for the ticks, so loud ones stay clear of the name below.
         .frame(width: size + 90, height: size + 90)
-        .animation(.smooth(duration: 0.14), value: level)
-        .animation(.smooth(duration: 0.4), value: call.phase)
+        .animation(.fpSmooth(duration: 0.14), value: level)
+        .animation(.fpSmooth(duration: 0.4), value: call.phase)
         .accessibilityHidden(true)
     }
 
@@ -724,7 +724,7 @@ private struct CallControl: View {
             Image(systemName: symbol)
                 .font(.system(size: hangUp ? 25 : 22, weight: .semibold))
                 .foregroundStyle(hangUp ? .white : (on ? Palette.onInk : Palette.ink))
-                .contentTransition(.symbolEffect(.replace))
+                .fpSymbolReplace()
                 .frame(width: hangUp ? 72 : 64, height: hangUp ? 72 : 64)
                 .background {
                     if hangUp {
@@ -748,7 +748,7 @@ private struct CallPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.93 : 1)
-            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .animation(.fpSnappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 
@@ -809,8 +809,8 @@ struct CallBubble: View {
             }
         }
         .frame(width: CallBubbleWindow.size.width, height: CallBubbleWindow.size.height)
-        .animation(.smooth(duration: 0.15), value: level)
-        .animation(.smooth(duration: 0.3), value: call.waitingOnUser)
+        .animation(.fpSmooth(duration: 0.15), value: level)
+        .animation(.fpSmooth(duration: 0.3), value: call.waitingOnUser)
         .contentShape(Rectangle())
         .onTapGesture {
             Haptics.select()

@@ -1,5 +1,5 @@
 import Foundation
-import Observation
+import Combine
 import SwiftUI
 import WatchConnectivity
 
@@ -41,6 +41,7 @@ final class WatchLink: NSObject {
     private var onScreen = true
     /// The observation in force: an older one (a previous engine connection) does not renew itself.
     private var tracking = 0
+    private let observation = ObservationToken()
 
     private override init() {}
 
@@ -66,10 +67,10 @@ final class WatchLink: NSObject {
     /// Re-derive on every change of what the snapshot reads (sessions, approvals, projections, balance).
     private func observe(_ token: Int) {
         guard let app, token == tracking else { return }
-        let next = withObservationTracking { Self.snapshot(of: app) } onChange: { [weak self] in
+        observation.watch([app.objectWillChange, app.remote.objectWillChange]) { [weak self] in
             Task { @MainActor in self?.observe(token) }
         }
-        apply(next)
+        apply(Self.snapshot(of: app))
     }
 
     /// Something outside the model changed (a completion, the scene phase, the link to the watch).

@@ -11,7 +11,7 @@ struct RecentPhotos: View {
     let draft: LibraryDraft
     /// What is ticked, for the tray's button.
     @Binding var pick: LibraryPick
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @State private var picked: [PhotosPickerItem]
     /// Which of them are videos: what the picker says of a photo tapped here, what the draft
@@ -60,15 +60,8 @@ struct RecentPhotos: View {
         Color.clear
             .frame(height: Self.height)
             .overlay(alignment: .bottom) {
-                PhotosPicker(selection: $picked, selectionBehavior: .continuousAndOrdered,
-                             matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
-                             photoLibrary: .shared()) {
-                    EmptyView()
-                }
-                .photosPickerStyle(.compact)
-                .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
-                .frame(height: Self.height + Self.topGap)
+                picker
+                    .frame(height: Self.height + Self.topGap)
                 // White numbers on the dark ink in both looks: by the tint on iOS 18, by the look
                 // from 26. iOS 17 numbers on its own blue, whatever the tint.
                 .tint(Self.numbers)
@@ -79,7 +72,7 @@ struct RecentPhotos: View {
             }
             .clipped()
             .onAppear { count() }
-            .onChange(of: picked) { old, new in
+            .fpOnChange(of: picked) { old, new in
                 let now = Set(new.compactMap(\.itemIdentifier))
                 let inDraft = Set(draft.assets())
                 for asset in inDraft.subtracting(now) { draft.remove(asset) }
@@ -98,6 +91,27 @@ struct RecentPhotos: View {
                 dropping.subtract(changed)
                 count()
             }
+    }
+
+    /// The embedded picker. The compact style, its hidden accessories and capabilities are iOS 17;
+    /// before it the plain picker stands in, with the system's own bar and search.
+    @ViewBuilder
+    private var picker: some View {
+        if #available(iOS 17.0, *) {
+            PhotosPicker(selection: $picked, selectionBehavior: .continuousAndOrdered,
+                         matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
+                         photoLibrary: .shared()) {
+                EmptyView()
+            }
+            .photosPickerStyle(.compact)
+            .photosPickerAccessoryVisibility(.hidden, edges: .all)
+            .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
+        } else {
+            PhotosPicker(selection: $picked, matching: .any(of: [.images, .videos]),
+                         preferredItemEncoding: .current, photoLibrary: .shared()) {
+                EmptyView()
+            }
+        }
     }
 
     private func count() {
@@ -170,7 +184,7 @@ extension View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.25), value: pick.shown)
+        .animation(.fpSnappy(duration: 0.25), value: pick.shown)
     }
 }
 

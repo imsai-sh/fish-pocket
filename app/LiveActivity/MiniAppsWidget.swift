@@ -3,9 +3,23 @@ import WidgetKit
 
 /// 我的应用 on the home screen: the apps the user picked (the newest ones until they pick),
 /// each one tap away. Opening one needs no engine.
-struct MiniAppsWidget: Widget {
+/// iOS 17's widget: the user picks which apps it shows (`MiniAppsWidgetIntent`).
+@available(iOS 17.0, *)
+struct MiniAppsIntentWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: MiniAppCatalog.widgetKind, intent: MiniAppsWidgetIntent.self, provider: MiniAppsProvider()) { entry in
+            MiniAppsWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Mini Apps")
+        .description("把你做的 Mini App 放到主屏幕上。")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+/// iOS 16's widget: `AppIntentConfiguration` is iOS 17, so it always shows the newest apps.
+struct MiniAppsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: MiniAppCatalog.widgetKind, provider: LegacyMiniAppsProvider()) { entry in
             MiniAppsWidgetView(entry: entry)
         }
         .configurationDisplayName("Mini Apps")
@@ -19,24 +33,46 @@ struct MiniAppsEntry: TimelineEntry {
     let apps: [MiniAppSummary]
 }
 
+@available(iOS 17.0, *)
 struct MiniAppsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> MiniAppsEntry {
-        MiniAppsEntry(date: .now, apps: [MiniAppSummary(id: "demo", name: String(localized: "记账本"), icon: "💰", color: "#FF9500")])
+        MiniAppsLoader.placeholder()
     }
 
     func snapshot(for configuration: MiniAppsWidgetIntent, in context: Context) async -> MiniAppsEntry {
-        entry(configuration, context)
+        MiniAppsLoader.entry(configuration.apps?.map(\.id), context)
     }
 
     func timeline(for configuration: MiniAppsWidgetIntent, in context: Context) async -> Timeline<MiniAppsEntry> {
-        Timeline(entries: [entry(configuration, context)], policy: .never)
+        Timeline(entries: [MiniAppsLoader.entry(configuration.apps?.map(\.id), context)], policy: .never)
+    }
+}
+
+/// The provider of the iOS 16 widget, which has no configuration intent.
+struct LegacyMiniAppsProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MiniAppsEntry {
+        MiniAppsLoader.placeholder()
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (MiniAppsEntry) -> Void) {
+        completion(MiniAppsLoader.entry(nil, context))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MiniAppsEntry>) -> Void) {
+        completion(Timeline(entries: [MiniAppsLoader.entry(nil, context)], policy: .never))
+    }
+}
+
+enum MiniAppsLoader {
+    static func placeholder() -> MiniAppsEntry {
+        MiniAppsEntry(date: .now, apps: [MiniAppSummary(id: "demo", name: String(localized: "记账本"), icon: "💰", color: "#FF9500")])
     }
 
     /// The picked apps still there, with their current names; none picked, the newest.
-    private func entry(_ configuration: MiniAppsWidgetIntent, _ context: Context) -> MiniAppsEntry {
+    static func entry(_ pickedIds: [String]?, _ context: TimelineProviderContext) -> MiniAppsEntry {
         let all = MiniAppCatalog.read()
         let limit = context.family == .systemSmall ? 1 : 4
-        let picked = (configuration.apps ?? []).compactMap { pick in all.first { $0.id == pick.id } }
+        let picked = (pickedIds ?? []).compactMap { id in all.first { $0.id == id } }
         return MiniAppsEntry(date: .now, apps: Array((picked.isEmpty ? all : picked).prefix(limit)))
     }
 }
@@ -55,7 +91,7 @@ private struct MiniAppsWidgetView: View {
                 medium
             }
         }
-        .containerBackground(WidgetPalette.background, for: .widget)
+        .fpWidgetBackground { WidgetPalette.background }
     }
 
     @ViewBuilder

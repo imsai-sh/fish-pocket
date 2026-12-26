@@ -4,15 +4,14 @@ import WebKit
 /// The Host's task catalog (`schedule/catalog`: every session, active and
 /// inactive, by target time), shared by the list and the detail it pushes.
 @MainActor
-@Observable
-final class ScheduleCatalog {
+final class ScheduleCatalog: ObservableObject {
     enum Status { case loading, ready, error }
 
-    private(set) var records: [JSON] = []
-    private(set) var status = Status.loading
+    @Published private(set) var records: [JSON] = []
+    @Published private(set) var status = Status.loading
     /// A read has succeeded at least once.
-    private(set) var settled = false
-    @ObservationIgnored private var epoch = 0
+    @Published private(set) var settled = false
+    @Published private var epoch = 0
 
     func load(_ client: EngineClient) async {
         epoch += 1
@@ -57,9 +56,9 @@ struct SchedulesView: View {
         }
     }
 
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @AppStorage("dsh.currentWorkspace") private var workspaceId = ""
-    @State private var catalog = ScheduleCatalog()
+    @StateObject private var catalog = ScheduleCatalog()
     @State private var filter: StatusFilter
     @State private var query = ""
     @State private var confirming: JSON?
@@ -254,7 +253,7 @@ struct ScheduleDetailView: View {
     enum Tab: String, CaseIterable { case rule, records }
     enum Failure: Equatable { case local, message(String) }
 
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let catalog: ScheduleCatalog
     let taskId: String
     /// The session this page was opened from: its link is hidden.
@@ -352,12 +351,12 @@ struct ScheduleDetailView: View {
             Button("继续编辑", role: .cancel) {}
         }
         .onAppear(perform: sync)
-        .onChange(of: catalog.entry(taskId)) { _, _ in sync() }
+        .fpOnChange(of: catalog.entry(taskId)) { _, _ in sync() }
         // The save button is at the top; the reason may be under the fold.
-        .onChange(of: failure) { _, failure in
+        .fpOnChange(of: failure) { _, failure in
             if failure != nil, let failureText { app.showToast(failureText, tone: .warning) }
         }
-        .onChange(of: shown?.kind) { _, kind in
+        .fpOnChange(of: shown?.kind) { _, kind in
             // A switch into the interval picks the unit that states it, unless one was chosen.
             guard kind == .every else { explicitUnit = false; return }
             if !explicitUnit, let seconds = shown?.draft.seconds { unit = .preferred(seconds) }
@@ -626,7 +625,7 @@ private struct EdgeSwipeAttempt: UIViewRepresentable {
 /// 任务运行记录 (S-105): the latest 20 deliveries, more on demand, each with the prompt it delivered.
 private struct DeliveryHistoryView: View {
     let task: JSON
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var records: [JSON] = []
     @State private var nextBefore: String?
     @State private var pruned = false
@@ -750,13 +749,13 @@ private struct SavedPrompt: View {
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(expanded ? nil : 2)
                 .textSelection(.enabled)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !expanded { clampedHeight = $0 } }
+                .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !expanded { clampedHeight = $0 } }
                 .background {
                     Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true).hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                        .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
                 }
             if expanded || fullHeight > clampedHeight + 1 {
-                Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+                Button { withAnimation(.fpSnappy) { expanded.toggle() } } label: {
                     Label(expanded ? "收起" : "展开", systemImage: expanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
                 }
@@ -773,7 +772,7 @@ private struct SavedPrompt: View {
 /// home screen (更多 → 添加到主屏幕) opens the app straight on it (`fishpocket://web`). In the
 /// mainland edition the bar keeps the AI label under the title all the time (`WebTitle`).
 struct WebFallbackView: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var addingToHome = false
@@ -910,7 +909,7 @@ struct EngineWebView: UIViewRepresentable {
         configuration.userContentController.addUserScript(Self.clearPageCanvas)
         configuration.userContentController.add(context.coordinator, name: Self.pagePainted)
         let view = WKWebView(frame: .zero, configuration: configuration)
-        view.isInspectable = true
+        if #available(iOS 16.4, *) { view.isInspectable = true }
         // The page paints its own surface. Before it does, the web view must not lay a white sheet
         // over the app: it stays clear, and what shows through is the app's own background. Once
         // the page paints its own background it is opaque again: only an opaque web view has WebKit

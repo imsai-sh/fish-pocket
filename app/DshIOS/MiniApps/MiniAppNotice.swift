@@ -8,13 +8,13 @@ import SwiftUI
 /// nobody looking at the app should take it for one. The international edition can export one to a
 /// file and import one (MiniAppTransfer.swift), still with nothing published or downloaded through
 /// Fish Pocket, and its second point says that instead; the mainland edition's stays as it is.
-@MainActor @Observable
-final class MiniAppNotice {
+@MainActor 
+final class MiniAppNotice: ObservableObject {
     static let shared = MiniAppNotice()
     /// A launch argument `-dsh.miniApp.noticeAccepted NO` shows it again for a test.
     private static let key = "dsh.miniApp.noticeAccepted"
 
-    private(set) var accepted = UserDefaults.standard.bool(forKey: key)
+    @Published private(set) var accepted = UserDefaults.standard.bool(forKey: key)
 
     func accept() {
         accepted = true
