@@ -235,6 +235,7 @@ Agent 通过 `bash` 里的 `browser` 命令操作工作台浏览器（用法在 
 - 加一个浏览器能力：在 `BrowserCatalog` 里登记动作和参数，在 `BrowserAgent.perform` 里接上实现（多数写在 `BrowserAbilities.swift`）。引擎的 `tools.mjs` 和 `caps_browser.m` 都不用改。
 - 返回值里带 `image: {data, mediaType}` 的，引擎会自动存成附件给模型看；会出图的动作在清单里标 `image`，引擎先确认模型能看图再执行。
 - 注入网页的脚本（`scripts/page-controller/entry.js`）改了要跑 `scripts/build-page-controller.sh` 重新打包，产物 `PageController.js` 一起提交。
+- **`upload` 有两条路**（`BrowserAbilities.swift`，#705）：iOS 18.4 起由系统来要文件（`runOpenPanelWith`），App 直接给路径，不进内存、不限大小；更早的系统，以及系统没来要时（选文件夹的输入框等），分段送进网页拼起来，文件全占网页进程的内存，所以限 100 MB。`runOpenPanelWith` 不能写在 `BrowserPage` 上：代理一有这个方法，用户自己点上传时系统就不弹选择菜单了，所以只在 Agent 上传的那一刻换成 `UploadPanel`。
 - 新动作在聊天里的显示文字在 `ToolCards.swift` 的 `browserLine`，没写的会直接显示动作名。
 - 改完照「内置 skill」一节更新 `browser-cli` 和 ios-environment 两份 skill。
 
