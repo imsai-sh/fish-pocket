@@ -52,9 +52,9 @@ struct DrawerView: View {
     /// Open a Mini App from its row, the drawer going as it opens.
     var openMiniApp: (String) -> Void = { MiniAppPresenter.open($0) }
     /// The sidebar is the drawer over the tab bar (an iPhone's): what the tabs and 探索 hold at hand
-    /// (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is not in it; the five Bots or groups
-    /// that moved last stand above 会话 (`botRows`), and the three Mini Apps the person made last with
-    /// a row to all of them (`miniAppRows`).
+    /// (活动, 模型设置, 桌宠, 插件, 网页版, 快捷指令, 远程控制) is not in it. It is in zones: 连接器 and
+    /// 操控手机 with no title, then Mini Apps (`miniAppRows`), Bot (`botRows`) and 会话, each under its
+    /// own (`zoneHeader`).
     var style = Style.sidebar
 
     @AppStorage("dsh.drawer.groupBy") private var groupBy = GroupBy.workspace
@@ -62,6 +62,9 @@ struct DrawerView: View {
     @AppStorage("dsh.drawer.expansion") private var expansionJSON = "{}"
     /// How many sessions each group shows beyond the base five.
     @State private var watermark: [String: Int] = [:]
+    /// The sidebar's Mini Apps and Bot zones show every row, not the base five.
+    @State private var allMiniApps = false
+    @State private var allBots = false
     @State private var search = ""
     @State private var showInvites = false
     /// The search page is up; `searchShown` fades it, `searchActive` is the system field's focus.
@@ -382,20 +385,26 @@ struct DrawerView: View {
         if let target = workspace ?? app.workspaces.first { newConversation(target) }
     }
 
-    /// Over the tab bar: the five Bots or groups whose chats moved last, with no Bot row over them
-    /// (the rows say what they are). The rest are on the Bot tab.
+    /// The Bot zone: the five Bots or groups whose chats moved last, the rest a tap away in place.
+    /// Not there while there is none to list (the plugin off or still starting).
+    @ViewBuilder
     private var botRows: some View {
-        ForEach(recentBots) { recentBotRow($0) }
+        let entries = botEntries
+        if !entries.isEmpty {
+            zoneHeader(Text("Bot"))
+            ForEach(allBots ? entries : Array(entries.prefix(Self.baseRows))) { recentBotRow($0) }
+            if entries.count > Self.baseRows { zoneMoreRow($allBots) }
+        }
     }
 
-    /// The five Bots or groups that moved last, hidden ones left out; any that never moved come
-    /// after those that did, in the team's order.
-    private var recentBots: [BotListEntry] {
+    /// The Bots and groups, the one that moved last first, hidden ones left out; any that never
+    /// moved come after those that did, in the team's order.
+    private var botEntries: [BotListEntry] {
         let team = app.botTeam
         guard team.status == .ready else { return [] }
         let entries = team.bots.filter { !$0.hidden }.map(BotListEntry.bot) + team.rooms.filter { !$0.hidden }.map(BotListEntry.room)
         let dated = entries.enumerated().map { (at: team.activeAt($0.element) ?? .distantPast, order: -$0.offset, entry: $0.element) }
-        return dated.sorted { ($0.at, $0.order) > ($1.at, $1.order) }.prefix(5).map(\.entry)
+        return dated.sorted { ($0.at, $0.order) > ($1.at, $1.order) }.map(\.entry)
     }
 
     /// A Bot's chat or a group, opened on the Bot tab: its face where the rows above have their
@@ -459,39 +468,36 @@ struct DrawerView: View {
         .plainRow()
     }
 
-    /// 我的应用: the small tools and games the agent made, which open without the engine. The count is
-    /// of the person's own: the examples came with the app, they made none of them.
-    private var miniAppsRow: some View {
-        let mine = miniApps.mine.count
-        return Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text(MiniAppsPage.tabTitle).font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-                Text(mine == 0 ? String(localized: "小工具和小游戏") : String(localized: "\(mine) 个 Mini App")).font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-        .task { miniApps.loadIfNeeded() }
-    }
-
-    /// Over the tab bar: the three Mini Apps the person made last, as the Bots are (`botRows`), with a
-    /// row to all of them under. Only their own: the examples are not theirs and stay on the Mini Apps
-    /// page. With none of their own, the one Mini Apps row. The pinned one is a tab here, no row of its own.
+    /// The Mini Apps zone: the five the person made last, the rest a tap away in place. Only their own:
+    /// the examples are not theirs and stay on the Mini Apps page, which the zone's one row opens
+    /// while they have made none. The pinned one is a tab here, no row of its own.
     @ViewBuilder
     private var miniAppRows: some View {
         let mine = miniApps.mine
+        zoneHeader(Text(MiniAppsPage.tabTitle))
+            .task { miniApps.loadIfNeeded() }
         if mine.isEmpty {
             miniAppsRow
         } else {
-            ForEach(mine.prefix(3)) { recentMiniAppRow($0) }
-            allMiniAppsRow
+            ForEach(allMiniApps ? mine : Array(mine.prefix(Self.baseRows))) { recentMiniAppRow($0) }
+            if mine.count > Self.baseRows { zoneMoreRow($allMiniApps) }
         }
+    }
+
+    /// With no Mini App of the person's own: the Mini Apps page, its examples and ideas.
+    private var miniAppsRow: some View {
+        Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
+                Text("小工具和小游戏").font(.subheadline).foregroundStyle(Palette.ink)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .plainRow()
     }
 
     /// One of the person's Mini Apps: full screen over everything, the drawer gone behind it.
@@ -509,24 +515,6 @@ struct DrawerView: View {
         .buttonStyle(.plain)
         .plainRow()
         .contextMenu { MiniAppPinButton(app: miniApp) }
-    }
-
-    /// Under the person's own Mini Apps: the Mini Apps page, examples and all.
-    private var allMiniAppsRow: some View {
-        Button { Haptics.tap(); app.miniAppsRequest = UUID() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "apps.iphone").font(.callout).foregroundStyle(Palette.ink).frame(width: 22)
-                Text("全部 Mini Apps").font(.subheadline).foregroundStyle(Palette.ink)
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 46)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 2)
-        .plainRow()
-        .task { miniApps.loadIfNeeded() }
     }
 
     /// 操控手机: the agent taps and reads other apps through iCTRL, which the user installs
@@ -566,17 +554,45 @@ struct DrawerView: View {
         return online > 0 ? String(localized: "\(online) 台在线") : String(localized: "电脑离线")
     }
 
-    /// What the list under it is, and how it is grouped: the view menu sits with the sessions it arranges.
-    private var sessionsHeader: some View {
-        HStack(spacing: 8) {
-            Text("会话").font(.footnote).foregroundStyle(Palette.secondary).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            viewMenu()
+    /// A zone of the sidebar starts here: a line under the zone before, then the zone's title.
+    private func zoneHeader(_ title: Text, @ViewBuilder trailing: () -> some View = { EmptyView() }) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(Palette.stroke).frame(height: 1)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                title.font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                trailing()
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 4)
+            .frame(minHeight: 32)
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 4)
-        .padding(.top, 6)
         .plainRow()
+    }
+
+    /// Under a zone's first five rows: the rest of them in place, then 「收起」.
+    private func zoneMoreRow(_ all: Binding<Bool>) -> some View {
+        Button {
+            Haptics.select()
+            withAnimation(.snappy(duration: 0.2)) { all.wrappedValue.toggle() }
+        } label: {
+            Text(all.wrappedValue ? "收起" : "查看全部")
+                .font(.footnote)
+                .foregroundStyle(Palette.secondary)
+                .padding(.leading, 46)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .plainRow()
+    }
+
+    /// The sessions' zone: the view menu sits with the sessions it arranges.
+    private var sessionsHeader: some View {
+        zoneHeader(Text(Self.sessionsTitle)) { viewMenu() }
     }
 
     /// `compact`: an icon alone, for the 会话 tab's bar.
