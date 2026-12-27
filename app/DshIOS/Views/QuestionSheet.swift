@@ -26,12 +26,12 @@ struct PinnedActionsSheet<Content: View, Actions: View>: View {
 
     var body: some View {
         ScrollView {
-            content().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PinnedActionsSheet.content"); contentHeight = $0 }
+            content().fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PinnedActionsSheet.content"); contentHeight = $0 }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             actions()
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PinnedActionsSheet.actions"); actionsHeight = $0 }
+                .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("PinnedActionsSheet.actions"); actionsHeight = $0 }
                 .background(Palette.background)
         }
         // Sized to the sheet's real edge; the actions carry their own margin above the home indicator.
@@ -40,12 +40,12 @@ struct PinnedActionsSheet<Content: View, Actions: View>: View {
         .background(SheetPlacementProbe { placement = $0 })
         .background(KeyboardBehindDown())
         .presentationDetents([.height(height)])
-        .presentationCornerRadius(36)
+        .fpPresentationCornerRadius(36)
         .presentationDragIndicator(.visible)
-        .presentationBackground(Palette.background)
+        .fpPresentationBackground(Palette.background)
         // Up to the card's own detent: plain `.enabled` still dims the page on iOS 17 and 18, and a tap there closes the card.
-        .presentationBackgroundInteraction(behindUsable ? .enabled(upThrough: .height(height)) : .disabled)
-        .onChange(of: CardSheetSize(height: height, behindUsable: behindUsable), initial: true) { _, size in sizing?.report(size) }
+        .fpPresentationBackgroundInteraction(behindUsable ? .enabledUpThroughHeight(height) : .disabled)
+        .fpOnChange(of: CardSheetSize(height: height, behindUsable: behindUsable), initial: true) { _, size in sizing?.report(size) }
     }
 }
 
@@ -182,8 +182,8 @@ struct QuestionSheet: View {
             footer(current).padding(EdgeInsets(top: 8, leading: 22, bottom: 10, trailing: 22))
         }
         .onAppear(perform: preselectRecommended)
-        .onChange(of: customFocused) { _, focused in model.setAnswerFocus(question, focused: focused) }
-        .onChange(of: question.eventId) { _, _ in failure = nil }
+        .fpOnChange(of: customFocused) { _, focused in model.setAnswerFocus(question, focused: focused) }
+        .fpOnChange(of: question.eventId) { _, _ in failure = nil }
     }
 
     // MARK: Pages
@@ -219,7 +219,7 @@ struct QuestionSheet: View {
     private func move(to page: Int) {
         customFocused = false
         failure = nil
-        withAnimation(.snappy(duration: 0.2)) { update { $0.index = page } }
+        withAnimation(.fpSnappy(duration: 0.2)) { update { $0.index = page } }
     }
 
     // MARK: Parts
@@ -299,7 +299,7 @@ struct QuestionSheet: View {
             answer.skipped = false
             draft.answers[q.id] = answer
         }
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(.fpSnappy(duration: 0.2)) {
             if open { openOthers.remove(q.id) } else { openOthers.insert(q.id) }
         }
         if open {

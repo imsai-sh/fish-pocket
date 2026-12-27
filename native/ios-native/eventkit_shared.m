@@ -63,15 +63,12 @@ static NSString *const kNotEnabledMessage =
 static void settle(EKAuthorizationStatus status, BOOL writeOnlyIsEnough, NSString *deniedMessage,
                    void (^next)(BOOL granted, NSString *error), BOOL *resolved) {
   *resolved = YES;
-  switch (status) {
-    case EKAuthorizationStatusFullAccess:
+  if (@available(iOS 17.0, *)) {
+    if (status == EKAuthorizationStatusFullAccess) {
       next(YES, nil);
       return;
-    case EKAuthorizationStatusDenied:
-    case EKAuthorizationStatusRestricted:
-      next(NO, deniedMessage);
-      return;
-    case EKAuthorizationStatusWriteOnly:
+    }
+    if (status == EKAuthorizationStatusWriteOnly) {
       // Events only; iOS has no add-only tier for reminders. Adding is all this
       // tier can do — it cannot read back even what it just wrote (§4.0).
       if (writeOnlyIsEnough) {
@@ -81,11 +78,17 @@ static void settle(EKAuthorizationStatus status, BOOL writeOnlyIsEnough, NSStrin
                   "which the user can switch on in Settings > Privacy & Security");
       }
       return;
-    case EKAuthorizationStatusNotDetermined:
-    default:
-      *resolved = NO;
-      return;
+    }
+  } else if (status == EKAuthorizationStatusAuthorized) {
+    // iOS 16 has no write-only tier: authorised is full access.
+    next(YES, nil);
+    return;
   }
+  if (status == EKAuthorizationStatusDenied || status == EKAuthorizationStatusRestricted) {
+    next(NO, deniedMessage);
+    return;
+  }
+  *resolved = NO;
 }
 
 void DshEventKitRequireAccess(EKEntityType type, BOOL writeOnlyIsEnough, NSString *deniedMessage,
@@ -105,7 +108,11 @@ void DshEventKitGrantAccess(EKEntityType type, NSString *deniedMessage,
   // Add-only is what a Mini App's `addEvent` asks for, or what the user chose in
   // Settings. Asking for full access then puts iOS's upgrade question up; one the
   // user already turned down comes back as a no at once.
-  if (status != EKAuthorizationStatusWriteOnly) {
+  BOOL isWriteOnly = NO;
+  if (@available(iOS 17.0, *)) {
+    isWriteOnly = (status == EKAuthorizationStatusWriteOnly);
+  }
+  if (!isWriteOnly) {
     settle(status, NO, deniedMessage, done, &resolved);
     // Already answered, one way or the other: iOS will not ask again, and
     // `settle` has already said what the answer was.
@@ -129,10 +136,15 @@ void DshEventKitGrantAccess(EKEntityType type, NSString *deniedMessage,
     }
   };
   dsh_native_on_main(^{
-    if (type == EKEntityTypeReminder) {
-      [DshEventStore() requestFullAccessToRemindersWithCompletion:granted];
+    if (@available(iOS 17.0, *)) {
+      if (type == EKEntityTypeReminder) {
+        [DshEventStore() requestFullAccessToRemindersWithCompletion:granted];
+      } else {
+        [DshEventStore() requestFullAccessToEventsWithCompletion:granted];
+      }
     } else {
-      [DshEventStore() requestFullAccessToEventsWithCompletion:granted];
+      // iOS 16 has one full-access prompt for events and reminders alike.
+      [DshEventStore() requestAccessToEntityType:type completion:granted];
     }
   });
 }

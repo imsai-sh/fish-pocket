@@ -15,7 +15,7 @@ struct ConversationView: View {
     var bot: BotChrome?
     @Environment(\.botTimeline) private var botTimeline
     /// The global automation page (the reminders sheet leads there).
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     /// The split view's sidebar, as far as the conversation reaches it: room for the workbench, and
@@ -26,7 +26,7 @@ struct ConversationView: View {
     @State private var model: SessionModel?
     /// `model` is held in `app.localSessions` while the page is on screen: taken as it appears, given back as it goes.
     @State private var held = false
-    @State private var context = ComposerContext()
+    @StateObject private var context = ComposerContext()
     @State private var workbenchOpen = false
     /// On screen: not under a page pushed over it, nor on a tab out of sight (`shareRoom`).
     @State private var inFront = false
@@ -42,7 +42,7 @@ struct ConversationView: View {
     @State private var deferred: Set<String> = []
     @State private var showNewWorkspace = false
     @State private var showDeepSeekImport = false
-    @State private var jobs = JobsModel()
+    @StateObject private var jobs = JobsModel()
     @State private var headerSheet: SessionHeaderSheet?
     /// 「分享为图片」, from the title's menu (every round) or a reply's (its round).
     @State private var sharing: ShareFocus?
@@ -59,7 +59,7 @@ struct ConversationView: View {
     @State private var inlineSelection = InlineSelection()
     @State private var actionsBox = ConversationActions.Box()
     @State private var scrollBox = TimelineScroll.Box()
-    @State private var viewport = TimelineViewport()
+    @StateObject private var viewport = TimelineViewport()
     @State private var workbenchCommandsBox = WorkbenchCommands.Box()
     /// Approvals seen since none were waiting, for the 「1/3」 of the sheet.
     @State private var approvalBatch: Set<String> = []
@@ -77,7 +77,7 @@ struct ConversationView: View {
     @State private var inputSheetUp = false
     /// Where the desk pet rests and where the timeline's visible part ends: the timeline's foot
     /// leaves the pet its room. Written by them and read by the foot alone, not by this body.
-    @State private var deskPetRoom = DeskPetRoom()
+    @StateObject private var deskPetRoom = DeskPetRoom()
     #if DEBUG
     @State private var demoApproval: PendingApproval?
     @State private var demoQuestion: PendingQuestion?
@@ -189,7 +189,7 @@ struct ConversationView: View {
                 }
                 // Half-opening the Duo changes the inset at the fold without
                 // replacing this page. Re-align after its rows have rewrapped.
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { old, new in
+                .fpOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { old, new in
                     guard old != new, viewport.rested != nil else { return }
                     Task { @MainActor in viewport.restorePlace() }
                 }
@@ -225,7 +225,7 @@ struct ConversationView: View {
         viewport.rested = nil
         Task { @MainActor in
             if animated {
-                withAnimation(.snappy(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
+                withAnimation(.fpSnappy(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
             } else {
                 proxy.scrollTo(Self.bottomId, anchor: .bottom)
             }
@@ -267,7 +267,7 @@ struct ConversationView: View {
                 .animation(.easeOut(duration: 0.2), value: model.loaded)
             }
             // The first read in: open at the last message.
-            .onChange(of: model.loaded) { _, loaded in
+            .fpOnChange(of: model.loaded) { _, loaded in
                 if loaded { atBottom = true; scrollToBottom(proxy, animated: false) }
             }
             .environment(\.timelineScroll, TimelineScroll(scrollBox, top: timelineTop) { id in
@@ -277,7 +277,7 @@ struct ConversationView: View {
                     proxy.scrollTo(id, anchor: .top)
                 }
             })
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { timelineTop = $0 }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { timelineTop = $0 }
             .modifier(TimelineAnchor())
             .modifier(ReadingStop(viewport: duoPages == nil ? nil : viewport))
             .modifier(BottomFollow(atBottom: $atBottom) { scrollToBottom(proxy, animated: $0) })
@@ -285,7 +285,7 @@ struct ConversationView: View {
             // with the place it had before, once, mid-layout, and not again when it is put back at
             // the end: the reader is at the end, and 回到底部 stays on. A moment later the scroll
             // view itself says where it is.
-            .onChange(of: atBottom) { _, now in
+            .fpOnChange(of: atBottom) { _, now in
                 guard !now else { return }
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(250))
@@ -295,7 +295,7 @@ struct ConversationView: View {
             // Any drag on the timeline hides the keyboard (`.interactively` only does when the finger reaches it),
             // even when the timeline is too short to scroll; so does a tap outside the composer.
             .scrollDismissesKeyboard(.immediately)
-            .scrollBounceBehavior(.always)
+            .fpScrollBounceBehavior(.always)
             // A moment later, not at once: the keyboard going moves the rows, and a link under the
             // finger would lose the tap; it opens first, and the keyboard goes after.
             // A tap off the text picked from in place lets it go.
@@ -314,7 +314,7 @@ struct ConversationView: View {
             }
             // A group round's replies are rows of the group's book (ds-bot 0.3.8), not events of this
             // session, whose own turn ends at once: follow them as a running turn is followed.
-            .onChange(of: botTimeline?.room == true ? app.botTeam.relayRowCount : 0) { _, _ in if atBottom { scrollToBottom(proxy) } }
+            .fpOnChange(of: botTimeline?.room == true ? app.botTeam.relayRowCount : 0) { _, _ in if atBottom { scrollToBottom(proxy) } }
             .overlay(alignment: .bottomTrailing) {
                 // Animated here, not on the scroll view: its rows must not animate with the buttons.
                 ZStack {
@@ -335,7 +335,7 @@ struct ConversationView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     }
                 }
-                .animation(.snappy(duration: 0.18), value: atBottom)
+                .animation(.fpSnappy(duration: 0.18), value: atBottom)
             }
             // Opposite the scroll buttons: the agent's page and its background jobs, one tap from the chat.
             .overlay(alignment: .bottomLeading) {
@@ -367,7 +367,7 @@ struct ConversationView: View {
             }
             // The pass that includes the newly revealed rows, even when drawing them took
             // longer than a fixed delay. The scroll reader can now find the destination.
-            .onChange(of: jumpTarget) { _, target in
+            .fpOnChange(of: jumpTarget) { _, target in
                 guard let target else { return }
                 viewport.rested = nil
                 jumpTarget = nil
@@ -418,7 +418,7 @@ struct ConversationView: View {
             .padding(.top, 6)
             .padding(.bottom, 8)
             // The timeline's visible part ends here, for the desk pet's room at its foot.
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
                 if deskPetRoom.floor != top { deskPetRoom.floor = top }
             }
             .readableWidth()
@@ -535,7 +535,7 @@ struct ConversationView: View {
         .sheet(isPresented: workbenchShown(!workbenchBeside)) {
             WorkbenchView(model: model, tab: $workbenchTab) { workbenchOpen = false }
                 .presentationDetents([.large])
-                .presentationCornerRadius(36)
+                .fpPresentationCornerRadius(36)
                 // A pull over the terminal is meant for its scrollback; ✕ closes the sheet.
                 .interactiveDismissDisabled(workbenchTab == .terminal)
                 .sheetNotices()
@@ -554,11 +554,11 @@ struct ConversationView: View {
         // (`WorkbenchRoom`). Said by the conversation on screen only: one pushed over another (a
         // Bot's chat over a group) speaks for the list while it is on top, and the one under it
         // says again as it comes back.
-        .onChange(of: workbenchOpen) { _, open in
+        .fpOnChange(of: workbenchOpen) { _, open in
             shareRoom()
             if inFront { open ? duoPages?.opened(sessionId) : duoPages?.closed(sessionId) }
         }
-        .onChange(of: splitSidebar.roomCheck) { shareRoom() }
+        .fpOnChange(of: splitSidebar.roomCheck) { shareRoom() }
         .onAppear {
             inFront = true
             duoPages?.reading[ObjectIdentifier(viewport)] = viewport
@@ -571,17 +571,17 @@ struct ConversationView: View {
             duoPages?.reading[ObjectIdentifier(viewport)] = nil
             if workbenchOpen { duoPages?.closed(sessionId) }
         }
-        .onChange(of: splitSidebar.listBack) { if inFront, workbenchOpen, workbenchBeside { workbenchOpen = false } }
-        .onChange(of: workbenchTab) { _, tab in WorkbenchTab.last = tab }
+        .fpOnChange(of: splitSidebar.listBack) { if inFront, workbenchOpen, workbenchBeside { workbenchOpen = false } }
+        .fpOnChange(of: workbenchTab) { _, tab in WorkbenchTab.last = tab }
         .focusedSceneValue(\.workbenchCommands, WorkbenchCommands(workbenchCommandsBox, available: !blank && hasTools && !inChat(model), toggle: toggleWorkbench, open: openWorkbench))
         // The sheet leaves the background live, so the composer keeps its focus and the
         // keyboard would stay over the sheet; an answer comes first.
-        .onChange(of: presentedInteractionId(model)) { _, id in if id != nil { dismissKeyboard() } }
+        .fpOnChange(of: presentedInteractionId(model)) { _, id in if id != nil { dismissKeyboard() } }
         // An approval or question arriving: the one alert-like tap (as the web's warning tone).
-        .onChange(of: waitingInteraction(model)?.id) { old, new in
+        .fpOnChange(of: waitingInteraction(model)?.id) { old, new in
             if let new, new != old { Haptics.warning() }
         }
-        .onChange(of: pendingApprovalIds, initial: true) { _, ids in
+        .fpOnChange(of: pendingApprovalIds, initial: true) { _, ids in
             if ids.isEmpty { approvalBatch = [] } else { approvalBatch.formUnion(ids) }
         }
         .task(id: app.questionRequests[sessionId]?.map(\.eventId)) { model.syncQuestionWaits() }
@@ -824,11 +824,11 @@ struct ConversationView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
         .onTapGesture { dismissKeyboard() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("ConversationHero.height"); heroHeight = $0 }
-        .onGeometryChange(for: CGFloat?.self) { proxy in
+        .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("ConversationHero.height"); heroHeight = $0 }
+        .fpOnGeometryChange(for: CGFloat?.self) { proxy in
             proxy.fold.flatMap { $0.width > $0.height ? $0.minY : nil }
         } action: { heroFold = $0 }
-        .animation(.snappy(duration: 0.2), value: showsHeadline)
+        .animation(.fpSnappy(duration: 0.2), value: showsHeadline)
     }
 
     /// Starter prompts; a tap fills the input, to send as is or to change first.
@@ -867,7 +867,7 @@ struct ConversationView: View {
             }
             .padding(.horizontal, 4)
         }
-        .scrollClipDisabled()
+        .fpScrollClipDisabled()
     }
 
     /// What it can do as an assistant on this phone: device capabilities, a mini app, another app
@@ -980,11 +980,11 @@ struct TimelineAnchor: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content
-                .defaultScrollAnchor(.bottom, for: .initialOffset)
-                .defaultScrollAnchor(.bottom, for: .sizeChanges)
-                .defaultScrollAnchor(.top, for: .alignment)
+                .fpDefaultScrollAnchor(.bottom, for: .initialOffset)
+                .fpDefaultScrollAnchor(.bottom, for: .sizeChanges)
+                .fpDefaultScrollAnchor(.top, for: .alignment)
         } else {
-            content.defaultScrollAnchor(.bottom)
+            content.fpDefaultScrollAnchor(.bottom)
         }
     }
 }
@@ -1005,7 +1005,7 @@ struct TimelineRows<Rows: View>: View {
             rows
         } else {
             ZStack(alignment: .top) {
-                Color.clear.containerRelativeFrame(.vertical)
+                Color.clear.fpContainerRelativeVertical()
                 // At their own height: the stack would share the whole room out among them.
                 VStack { rows }.fixedSize(horizontal: false, vertical: true)
             }
@@ -1099,9 +1099,11 @@ private struct LegacyBottomFollow: ViewModifier {
         if #available(iOS 18.0, *) {
             content
         } else {
-            content.onGeometryChange(for: Bool.self) { proxy in
-                guard let visible = proxy.bounds(of: .scrollView) else { return true }
-                return proxy.size.height - visible.maxY <= BottomFollow.threshold
+            content.fpOnGeometryChange(for: Bool.self) { proxy in
+                if let visible = proxy.fpScrollViewBounds {
+                    return proxy.size.height - visible.maxY <= BottomFollow.threshold
+                }
+                return proxy.frame(in: .global).maxY - UIScreen.main.bounds.height <= BottomFollow.threshold
             } action: { atBottom = $0 }
         }
     }
@@ -1109,22 +1111,22 @@ private struct LegacyBottomFollow: ViewModifier {
 
 /// A page opens with the latest part of its timeline (#385). Only the list observes the
 /// boundary. Kept here so a jump in the parent can reveal its destination before scrolling.
-@MainActor @Observable
-private final class TimelineViewport {
-    var window = TimelineWindow()
+@MainActor 
+private final class TimelineViewport: ObservableObject {
+    @Published var window = TimelineWindow()
     /// The rows drawn are shorter than the page: there is nothing to scroll, so no place to keep,
     /// and the trigger at the top is in view without the reader going up to it.
-    @ObservationIgnored var short = false
+    @Published var short = false
     /// When the conversation's rows were first drawn here.
-    @ObservationIgnored private var openedAt: CFTimeInterval = 0
+    @Published private var openedAt: CFTimeInterval = 0
     /// The scroll view the timeline is in (`ScrollViewFinder`), to keep the reader's place.
-    @ObservationIgnored fileprivate weak var scrollView: UIScrollView?
-    @ObservationIgnored private var sizeWatch: NSKeyValueObservation?
+    fileprivate weak var scrollView: UIScrollView?
+    @Published private var sizeWatch: NSKeyValueObservation?
     /// Only on Duo. Frames are relative to the content, so scrolling does not rewrite them.
     /// Take the row under the center when scrolling stops, or at the fold if still moving.
-    @ObservationIgnored var frames: [String: CGRect] = [:]
-    @ObservationIgnored var restoring: TimelineWindow.Place?
-    @ObservationIgnored var rested: TimelineWindow.Place?
+    @Published var frames: [String: CGRect] = [:]
+    @Published var restoring: TimelineWindow.Place?
+    @Published var rested: TimelineWindow.Place?
 
     var readingPlace: TimelineWindow.Place? {
         guard let scroll = scrollView, !atEnd else { return nil }
@@ -1455,7 +1457,7 @@ private struct RowOrColumn: Layout {
 /// Where a link in the conversation opens: the browser of the session it belongs to, found when
 /// the link is tapped (`BrowserOwnership`). In a modifier of its own, as it reads the app.
 private struct BrowserLinkScope: ViewModifier {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let roomId: String?
     let beside: Bool
@@ -1469,7 +1471,7 @@ private struct BrowserLinkScope: ViewModifier {
 /// last row. A view of its own: whose browser a chip stands for is looked up in the session list,
 /// and the pet moves; read in the conversation's body, either would redraw the whole page.
 private struct TimelineFoot: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let roomId: String?
     let showsJobs: Bool
@@ -1489,7 +1491,7 @@ private struct TimelineFoot: View {
         // The column as `TimelineList` lays it out.
         Color.clear
             .frame(height: max(1, chipRoom, petRoom))
-            .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            .fpOnGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
                 let frame = proxy.frame(in: .global)
                 return frame.minX...max(frame.minX, frame.maxX)
             } action: { column = $0 }
@@ -1501,7 +1503,7 @@ private struct TimelineFoot: View {
 /// The conversation's name, for the app switcher. Read in a modifier of its own: where the name
 /// comes from the session list, every change to that list would redraw the whole conversation.
 private struct WindowTitle: ViewModifier {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let hidden: Bool
 
@@ -1525,13 +1527,13 @@ private struct TimelineFollow: View {
 
     var body: some View {
         Color.clear
-            .onChange(of: model.items.last?.id) { _, _ in
+            .fpOnChange(of: model.items.last?.id) { _, _ in
                 if case .user? = model.items.last { ownMessage() }
             }
-            .onChange(of: model.composer.bubbles.last?.id) { _, id in if id != nil { ownMessage() } }
+            .fpOnChange(of: model.composer.bubbles.last?.id) { _, id in if id != nil { ownMessage() } }
             // A message queued or steered while the agent works shows at the foot: brought into view.
-            .onChange(of: queued) { old, new in if !Set(new).subtracting(old).isEmpty { ownMessage() } }
-            .onChange(of: model.running) { _, running in if running { turnStarted() } }
+            .fpOnChange(of: queued) { old, new in if !Set(new).subtracting(old).isEmpty { ownMessage() } }
+            .fpOnChange(of: model.running) { _, running in if running { turnStarted() } }
     }
 }
 
@@ -1540,7 +1542,7 @@ private struct TimelineFollow: View {
 private struct TimelineList: View {
     let model: SessionModel
     let viewport: TimelineViewport
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.botTimeline) private var bot
     @Environment(\.duoPages) private var duoPages
     @Environment(\.botComposer) private var botChat
@@ -1646,7 +1648,7 @@ private struct TimelineList: View {
         .background(ScrollViewFinder(viewport: viewport))
         // Where it opened stays drawn as rows come in under it: drawn from the latest part on,
         // the rows at the top would go as others came in at the foot.
-        .onChange(of: model.loaded && !rows.isEmpty ? [model.sessionId, ids[start]] : nil, initial: true) { _, drawn in
+        .fpOnChange(of: model.loaded && !rows.isEmpty ? [model.sessionId, ids[start]] : nil, initial: true) { _, drawn in
             guard drawn != nil else { return }
             viewport.hold(start, in: ids, session: model.sessionId)
             // A wider layout can bring the trigger within reach. SwiftUI can reapply
@@ -1659,8 +1661,8 @@ private struct TimelineList: View {
         // Rows too short to fill the page (short messages on an iPad) take the next part at once:
         // nothing scrolls yet, so there is no place to keep, and a timeline that ends above the
         // foot of the page would open at its top.
-        .onGeometryChange(for: TimelineFill.self) { proxy in
-            TimelineFill(height: proxy.size.height, room: proxy.bounds(of: .scrollView)?.height ?? 0)
+        .fpOnGeometryChange(for: TimelineFill.self) { proxy in
+            TimelineFill(height: proxy.size.height, room: proxy.fpScrollViewBounds?.height ?? UIScreen.main.bounds.height)
         } action: { fill in
             viewport.short = fill.room > 0 && fill.height < fill.room
             // Group rounds start short. Let the trigger above read their replies before adding rows.
@@ -1708,7 +1710,7 @@ private struct TimelineList: View {
         func body(content: Content) -> some View {
             if let viewport {
                 content
-                    .onGeometryChange(for: CGRect.self) { proxy in
+                    .fpOnGeometryChange(for: CGRect.self) { proxy in
                         proxy.frame(in: .named(ObjectIdentifier(viewport)))
                     } action: { viewport.frames[id] = $0 }
                     .onDisappear { viewport.frames[id] = nil }
@@ -1939,8 +1941,8 @@ private struct LoadOlderTrigger: View {
             .frame(maxWidth: .infinity, minHeight: 36)
             // Two screens ahead: a fling covers one before the part above is drawn, and would stop at
             // the top of the rows drawn.
-            .onGeometryChange(for: Bool.self) { proxy in
-                proxy.frame(in: .global).maxY > scroll.top - 2 * (proxy.bounds(of: .scrollView)?.height ?? 0)
+            .fpOnGeometryChange(for: Bool.self) { proxy in
+                proxy.frame(in: .global).maxY > scroll.top - 2 * (proxy.fpScrollViewBounds?.height ?? UIScreen.main.bounds.height)
             } action: { near = $0 }
             // Again for each part and page: one that leaves the top near needs the next.
             .task(id: near ? [model.sessionId, drawn, model.items.first?.id] : nil) {
@@ -2059,12 +2061,12 @@ private struct UserBubble: View {
                     }
                 }
                 .environment(\.selectionGroup, group)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !open { foldedHeight = $0 } }
+                .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !open { foldedHeight = $0 } }
                 .background(alignment: .topLeading) {
                     QuotedText(text: text)
                         .fixedSize(horizontal: false, vertical: true)
                         .hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                        .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
                 }
                 .font(.body)
                 .lineSpacing(3)
@@ -2085,7 +2087,7 @@ private struct UserBubble: View {
                     }
                 }
                 if open || more {
-                    Button { withAnimation(.snappy) { open.toggle() } } label: {
+                    Button { withAnimation(.fpSnappy) { open.toggle() } } label: {
                         Text(open ? "收起" : "全文").font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink).padding(.trailing, 6)
                     }
                     .buttonStyle(.plain)
@@ -2143,7 +2145,7 @@ struct AssistantTurnView: View {
     @State private var landed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.conversationActions) private var actions
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     /// A Bot's chat: its reasoning shows only when asked for, and what it did beyond its words is drawn.
     @Environment(\.botTimeline) private var bot
     /// A Bot's own chat: the Bot's mark at the tail is the one loading indicator.
@@ -2276,7 +2278,7 @@ struct AssistantTurnView: View {
                         // what the turn's end brings held back until the reply is in place.
                         app.replyArrives()
                         await Task.yield()
-                        withAnimation(.smooth(duration: 0.3)) { landed = true }
+                        withAnimation(.fpSmooth(duration: 0.3)) { landed = true }
                     }
                 }
                 if finished {
@@ -2509,7 +2511,7 @@ struct ReasoningSheet: View {
     /// The text as it stands now, where no session model holds it (a remote session).
     var current: ((String) -> String?)?
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     /// The 思考过程翻译 plugin's view of this block; only for this phone's sessions.
     @State private var translation: ReasoningTranslation?
     @State private var original = false
@@ -2547,8 +2549,8 @@ struct ReasoningSheet: View {
             translation.update(latest, running: model.reasoningStreaming(id))
             await translation.prepare()
         }
-        .onChange(of: text) { translation?.update(text, running: model?.reasoningStreaming(id) ?? false) }
-        .onChange(of: model?.reasoningStreaming(id)) { _, streaming in translation?.update(latest, running: streaming ?? false) }
+        .fpOnChange(of: text) { translation?.update(text, running: model?.reasoningStreaming(id) ?? false) }
+        .fpOnChange(of: model?.reasoningStreaming(id)) { _, streaming in translation?.update(latest, running: streaming ?? false) }
         .onDisappear { translation?.cancel() }
     }
 }
@@ -2634,17 +2636,17 @@ private struct ApprovalReasonText: View {
         let more = fullHeight > clippedHeight + 1
         Button {
             guard open || more else { return }
-            withAnimation(.snappy) { open.toggle() }
+            withAnimation(.fpSnappy) { open.toggle() }
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(text)
                     .lineLimit(open ? nil : 2)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !open { clippedHeight = $0 } }
+                    .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !open { clippedHeight = $0 } }
                     .background(alignment: .topLeading) {
                         Text(text)
                             .fixedSize(horizontal: false, vertical: true)
                             .hidden()
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                            .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
                     }
                 if open || more {
                     Text(open ? "收起" : "全文").font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink)
@@ -2676,11 +2678,11 @@ private struct CommandBlock: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("CommandBlock.height"); height = $0 }
+                    .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { LayoutLoopGuard.tick("CommandBlock.height"); height = $0 }
             }
             .frame(height: min(height, limit))
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicatorsFlash(onAppear: true)
+            .fpScrollBounceBehavior(.basedOnSize)
+            .fpScrollIndicatorsFlash(onAppear: true)
             .background(Palette.field, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             if height > limit {
                 Text("内容较长，滑动查看全部").font(.caption).foregroundStyle(Palette.secondary)
@@ -2804,7 +2806,7 @@ private struct WorkbenchBeside: ViewModifier {
                     .transition(.move(edge: .trailing))
                 }
             }
-            .animation(.snappy(duration: 0.3), value: open && regular)
+            .animation(.fpSnappy(duration: 0.3), value: open && regular)
             .modifier(BarOverWorkbench(beside: open && regular))
         }
     }

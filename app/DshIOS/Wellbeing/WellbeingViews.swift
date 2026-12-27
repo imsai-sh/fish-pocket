@@ -316,7 +316,7 @@ struct HelpLinesCard: View {
                 }
                 Spacer(minLength: 4)
                 Button {
-                    withAnimation(.smooth) { Wellbeing.shared.closeHelp(sessionId) }
+                    withAnimation(.fpSmooth) { Wellbeing.shared.closeHelp(sessionId) }
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .semibold))
@@ -372,7 +372,7 @@ struct HelpLinesCard: View {
 /// Over a Bot's chat or a group while the notice is unread or the guardian blocked the Bot, and over
 /// any conversation or Mini App once minor mode's time for the day is used up, or at night.
 struct WellbeingGate: View {
-    @Environment(AppModel.self) private var app: AppModel?
+    @Environment(\.appModelOrNil) private var app
     @Environment(\.botAccessCovered) private var covered
     /// The conversation it covers; nil over a Mini App.
     var sessionId: String?
@@ -491,7 +491,7 @@ struct WellbeingCallCard: View {
             Spacer(minLength: 8)
             Button {
                 Haptics.tap()
-                withAnimation(.smooth) { Wellbeing.shared.dismiss(reminder) }
+                withAnimation(.fpSmooth) { Wellbeing.shared.dismiss(reminder) }
             } label: {
                 Text("知道了")
                     .font(.subheadline.weight(.semibold))

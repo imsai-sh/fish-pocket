@@ -184,7 +184,12 @@ private struct MiniAppWidgetNode: View {
                               width: number("lineWidth", 2), color: color("color"), area: MiniAppWidgetColor(props["fillColor"])).modifier(box)
         case "Button":
             // Its box can be tapped all over, where nothing is drawn too.
-            Button(intent: action) { inner.contentShape(Rectangle()) }.buttonStyle(.plain)
+            // Interactive widget buttons need iOS 17; on 16 the button is drawn but does not respond.
+            if #available(iOS 17.0, *) {
+                Button(intent: action) { inner.contentShape(Rectangle()) }.buttonStyle(.plain)
+            } else {
+                inner
+            }
         case "Link":
             if let url = props["to"].string.flatMap(picture.destination) { Link(destination: url) { inner.contentShape(Rectangle()) } } else { inner }
         default:

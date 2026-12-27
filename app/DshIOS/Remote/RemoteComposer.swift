@@ -6,9 +6,9 @@ import UniformTypeIdentifiers
 /// with what the agent on the computer offers in the ＋ tray: pictures and files where it takes
 /// them, its model and permission, and its slash commands as the draft starts with `/`.
 struct RemoteComposer: View {
-    @Bindable var model: RemoteSessionModel
+    @ObservedObject var model: RemoteSessionModel
     let openOptions: () -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focused: Bool
@@ -74,28 +74,28 @@ struct RemoteComposer: View {
             .padding(5)
             .composerSurface()
         }
-        .onChange(of: model.quoteRequest) { focused = true }
+        .fpOnChange(of: model.quoteRequest) { focused = true }
         // The command list is read the first time a draft could name one.
         .task(id: model.draft.hasPrefix("/") && model.canCommand) {
             if model.draft.hasPrefix("/"), model.commands.isEmpty { await model.loadCommands() }
         }
         .sheet(isPresented: trayShown(sizeClass != .regular), onDismiss: trayClosed) { tray() }
         // A popover has no `onDismiss`. A picker presented before its dismissal ends never shows.
-        .onChange(of: showTray) { _, open in
+        .fpOnChange(of: showTray) { _, open in
             guard !open, sizeClass == .regular else { return }
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
                 trayClosed()
             }
         }
-        .onChange(of: pickerUp) { _, open in
+        .fpOnChange(of: pickerUp) { _, open in
             guard !open else { return }
             if refocus { focused = true }
             refocus = false
         }
         // The library's own identifiers (`photoLibrary`), so the tray's photo row shows these ticked.
         .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: max(1, Self.maxFiles - model.attachments.count - reading.count), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current, photoLibrary: .shared())
-        .onChange(of: photos) { _, items in
+        .fpOnChange(of: photos) { _, items in
             guard !items.isEmpty else { return }
             photos = []
             Task { await add(photos: items) }
@@ -283,7 +283,7 @@ struct RemoteComposer: View {
             }
         }
         .frame(maxHeight: 220)
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .background(Palette.grouped, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 

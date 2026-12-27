@@ -28,12 +28,12 @@ struct ModelSearchList: View {
 
     let target: Target
     let context: ComposerContext
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var unfolded: Set<String> = []
     /// What was tapped here, shown as in use while it is being saved.
-    @State private var picks = ModelPicks()
+    @StateObject private var picks = ModelPicks()
     /// The card about another line (`LineNotice`) is up: a tap meanwhile would ask a second time.
     @State private var asking = false
 
@@ -62,9 +62,9 @@ struct ModelSearchList: View {
         ScrollViewReader { scroller in
             list
                 // Levels that open past the bottom edge are brought into view.
-                .onChange(of: picks.latest) { _, id in
+                .fpOnChange(of: picks.latest) { _, id in
                     guard let id else { return }
-                    withAnimation(.snappy(duration: 0.2)) { scroller.scrollTo(Self.levelsID(id)) }
+                    withAnimation(.fpSnappy(duration: 0.2)) { scroller.scrollTo(Self.levelsID(id)) }
                 }
         }
         .background(Palette.background)
@@ -72,7 +72,7 @@ struct ModelSearchList: View {
         .navigationTitle(isDefault ? String(localized: "新会话的默认模型") : String(localized: "选择模型"))
         .navigationBarTitleDisplayMode(.inline)
         // Signing in from the page pushed here comes back to the new list.
-        .onChange(of: app.modelCatalogRevision) {
+        .fpOnChange(of: app.modelCatalogRevision) {
             Task { await context.loadCatalog(app: app) }
         }
         // What Fish Pocket's models cost, under their names.
@@ -148,7 +148,7 @@ struct ModelSearchList: View {
             if !open {
                 Button {
                     Haptics.select()
-                    withAnimation(.snappy(duration: 0.2)) { _ = unfolded.insert(line.id) }
+                    withAnimation(.fpSnappy(duration: 0.2)) { _ = unfolded.insert(line.id) }
                 } label: {
                     Text("显示全部 \(line.models.count) 个")
                         .font(.subheadline).foregroundStyle(Palette.secondary)
@@ -315,7 +315,7 @@ struct ModelSearchList: View {
         // A line open only because the model in use was far down stays as it is when that moves.
         let kept = lines.filter(reachesPastFold).map(\.id)
         let app = app
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(.fpSnappy(duration: 0.2)) {
             unfolded.formUnion(kept)
             picks.take((choice.provider, choice.model, effort)) { await apply(choice, effort: effort, app: app) }
         }
@@ -377,16 +377,15 @@ struct ModelSearchList: View {
 /// one after another, so that a model and the level tapped right after it arrive in that order. One
 /// replaced before its turn came is not saved at all. It outlives the list, which may have closed.
 @MainActor
-@Observable
-private final class ModelPicks {
+private final class ModelPicks: ObservableObject {
     typealias Selection = (provider: String, model: String, effort: String?)
 
     /// The last pick while it is being saved; nil once the saved selection says it.
-    private(set) var pending: Selection?
+    @Published private(set) var pending: Selection?
     /// The model picked last (`ModelChoice.id`).
-    private(set) var latest: String?
-    @ObservationIgnored private var saving: Task<Void, Never>?
-    @ObservationIgnored private var count = 0
+    @Published private(set) var latest: String?
+    @Published private var saving: Task<Void, Never>?
+    @Published private var count = 0
 
     func take(_ selection: Selection, save: @escaping @MainActor () async -> Void) {
         pending = selection
@@ -406,8 +405,8 @@ private final class ModelPicks {
 /// Bot's page push it; `CatalogModelSheet` wraps it for a Bot chat's menu.
 struct CatalogModelPage: View {
     let target: ModelSearchList.Target
-    @Environment(AppModel.self) private var app
-    @State private var context = ComposerContext()
+    @EnvironmentObject private var app: AppModel
+    @StateObject private var context = ComposerContext()
 
     var body: some View { statsBody.statsPage("model-picker") }
 

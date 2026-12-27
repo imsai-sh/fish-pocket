@@ -24,7 +24,7 @@ private enum FileSearchPreference {
 /// web's files page, names starting with a dot stay out until 显示隐藏项 is on,
 /// and the magnifier searches the whole workspace.
 struct DirectoryView: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let path: String
     let title: String
@@ -201,7 +201,7 @@ struct DirectoryView: View {
 /// without `/` matches names, one with `/` matches paths from the workspace root; the
 /// matches are a flat list in the engine's order, shallow first.
 private struct WorkspaceSearchView: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let root: String?
     let modified: Set<String>
@@ -450,10 +450,10 @@ private extension View {
     @ViewBuilder
     func fileSearchField(text: Binding<String>, isPresented: Binding<Bool>) -> some View {
         if #available(iOS 26.0, *) {
-            searchable(text: text, isPresented: isPresented, prompt: "搜索文件")
+            fpSearchable(text: text, isPresented: isPresented, prompt: "搜索文件")
                 .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
         } else {
-            searchable(text: text, isPresented: isPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索文件")
+            fpSearchable(text: text, isPresented: isPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索文件")
         }
     }
 }
@@ -486,7 +486,7 @@ struct FilePreviewSheet: View {
 /// straight from disk; text goes through `workspaceFiles/read`, page by page.
 /// `lines` (from a `#L24-L30` link) is highlighted and scrolled to.
 struct FileContentView: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     let sessionId: String
     let path: String
     let root: String?
@@ -655,7 +655,7 @@ struct FileContentView: View {
                 .padding(.vertical)
             }
             // Short files start at the top left instead of being centred.
-            .defaultScrollAnchor(.topLeading)
+            .fpDefaultScrollAnchor(.topLeading)
             .refreshable { reload() }
             .onAppear { if let lines { proxy.scrollTo(lines.lowerBound, anchor: .center) } }
         }

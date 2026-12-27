@@ -35,7 +35,7 @@ enum MiniAppPresenter {
                 if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { present(tries: tries - 1) } }
                 return
             }
-            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }).environment(model))
+            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }).fpEnvironment(model))
             controller.modalPresentationStyle = .fullScreen
             current = controller
             currentApp = id
@@ -120,8 +120,8 @@ enum MiniAppPresenter {
 
 /// Where in its page an app was asked to open, until that page takes it: it may be up already, in
 /// its tab, or not made yet.
-@MainActor @Observable
-final class MiniAppVisit {
+@MainActor 
+final class MiniAppVisit: ObservableObject {
     static let shared = MiniAppVisit()
 
     struct Ask: Equatable {
@@ -131,7 +131,7 @@ final class MiniAppVisit {
         let id = UUID()
     }
 
-    private(set) var asked: Ask?
+    @Published private(set) var asked: Ask?
 
     func ask(_ app: String, place: String?, widget: String?) { asked = Ask(app: app, place: place, widget: widget) }
 
@@ -146,13 +146,13 @@ struct MiniAppScreen: View {
     let app: MiniApp
     /// Full screen; nil in the tab the app is pinned to (`MiniAppPin`), which has no close button.
     let close: (() -> Void)?
-    @State private var page = MiniAppPage()
+    @StateObject private var page = MiniAppPage()
     /// The published copy is in place (made now the first time, or after the agent changed it).
     @State private var ready = false
     @State private var addingToHome = false
     @State private var showing: Sheet?
     /// What Mini Apps are, agreed to before the first one runs (`MiniAppNotice`).
-    @State private var notice = MiniAppNotice.shared
+    @StateObject private var notice = MiniAppNotice.shared
     /// The drawer over the tab bar, where there is one (`TabDrawerButton`).
     @Environment(\.tabDrawer) private var drawer
     /// The note over an example or an imported app, closed until the app is opened again (an
@@ -208,7 +208,7 @@ struct MiniAppScreen: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }
-                .onChange(of: MiniAppVisit.shared.asked, initial: true) { _, _ in
+                .fpOnChange(of: MiniAppVisit.shared.asked, initial: true) { _, _ in
                     guard let ask = MiniAppVisit.shared.take(app.id) else { return }
                     if let place = ask.place { page.go(to: place) }
                     if let key = ask.widget, let widget = app.widgets.first(where: { $0.key == key }),
@@ -216,7 +216,7 @@ struct MiniAppScreen: View {
                         page.report(String(localized: "小组件「\(widget.name)」（\(widget.file)）：\(error)"))
                     }
                 }
-                .onChange(of: page.restricted) { _, tried in
+                .fpOnChange(of: page.restricted) { _, tried in
                     if tried { withAnimation { noteClosed = false } }
                 }
                 // The app's icon until its page is in: the web view's own start is a blank screen.
@@ -235,7 +235,7 @@ struct MiniAppScreen: View {
                 }
                 .overlay { WellbeingGate() }
                 .navigationTitle(app.name)
-                .toolbarTitleDisplayMode(.inline)
+                .fpToolbarTitleDisplayMode(.inline)
                 .toolbar {
                     // Full screen only: in its own tab the app is pinned already, and the ··· menu takes it off.
                     if close != nil, notice.accepted {
@@ -299,13 +299,13 @@ struct MiniAppScreen: View {
             }
         }
         // The app's own question before it uses one of the phone's capabilities.
-        .cardSheet(item: Bindable(page).ask) { ask in
+        .cardSheet(item: $page.ask) { ask in
             MiniAppPermissionCard(ask: ask) { page.ask = nil }
         }
-        .musicSubscriptionOffer(isPresented: Bindable(page).musicOffer, options: MusicOffer.options) { error in
+        .musicSubscriptionOffer(isPresented: $page.musicOffer, options: MusicOffer.options) { error in
             if let error { page.report(error.localizedDescription) }
         }
-        .onChange(of: page.musicOffer) { _, shown in
+        .fpOnChange(of: page.musicOffer) { _, shown in
             if !shown { page.musicOfferDismissed() }
         }
         // Full screen it is hosted outside the app's ink: iOS 17 and 18 drew its bar in the system's blue.
@@ -388,8 +388,8 @@ struct MiniAppScreen: View {
 struct MiniAppPinButton: View {
     let app: MiniApp
     /// Not there over the startup screen (a widget opened the app before the rest).
-    @Environment(AppModel.self) private var model: AppModel?
-    @State private var pin = MiniAppPin.shared
+    @Environment(\.appModelOrNil) private var model
+    @StateObject private var pin = MiniAppPin.shared
 
     var body: some View {
         if pin.isPinned(app.id) {
@@ -414,8 +414,8 @@ struct MiniAppPinButton: View {
 struct MiniAppPinToggle: View {
     let app: MiniApp
     /// Not there over the startup screen (a widget opened the app before the rest).
-    @Environment(AppModel.self) private var model: AppModel?
-    @State private var pin = MiniAppPin.shared
+    @Environment(\.appModelOrNil) private var model
+    @StateObject private var pin = MiniAppPin.shared
     @State private var replacing: MiniApp?
 
     var body: some View {
@@ -431,7 +431,7 @@ struct MiniAppPinToggle: View {
         } label: {
             // Tilted, as a pin is usually drawn: upright, the glyph stands taller than the ··· and ✕ beside it.
             Image(systemName: pinned ? "pin.fill" : "pin")
-                .contentTransition(.symbolEffect(.replace))
+                .fpSymbolReplace()
                 .rotationEffect(.degrees(45))
         }
         .accessibilityLabel(pinned ? Text("从 Tab 栏移除") : Text("固定到 Tab 栏"))
@@ -452,32 +452,32 @@ struct MiniAppPinToggle: View {
 }
 
 /// What the page reported, and a way to reload it.
-@MainActor @Observable
-final class MiniAppPage {
+@MainActor 
+final class MiniAppPage: ObservableObject {
     /// The latest error, shown until dismissed; nil once the user closes the banner.
-    var error: String?
+    @Published var error: String?
     /// The page has loaded (the launch screen goes).
-    var loaded = false
+    @Published var loaded = false
     /// The page's own background, as WebKit reads it: what shows beside the page where it keeps
     /// clear of the screen's edges (a phone on its side, iPhone Duo's column of system buttons).
-    var backdrop: Color?
+    @Published var backdrop: Color?
     /// Whether that background is light: before iOS 26 the bar's title and buttons follow it.
-    var backdropLight: Bool?
+    @Published var backdropLight: Bool?
     /// Every error since the page loaded, for the agent.
-    private(set) var errors: [String] = []
+    @Published private(set) var errors: [String] = []
     /// A capability the app wants, on the card until the user answers.
-    var ask: MiniAppPermissionAsk?
+    @Published var ask: MiniAppPermissionAsk?
     /// Apple Music's subscription offer (`fishpocket.music.subscribe`), up until closed.
-    var musicOffer = false
+    @Published var musicOffer = false
     /// An imported app tried something restricted mode keeps from it (`MiniApp.imported`): its note
     /// comes back to say so.
-    var restricted = false
+    @Published var restricted = false
 
     func noteRestricted() {
         restricted = true
     }
-    @ObservationIgnored var musicOfferClosed: (() -> Void)?
-    @ObservationIgnored weak var webView: WKWebView?
+    @Published var musicOfferClosed: (() -> Void)?
+    weak var webView: WKWebView?
 
     func report(_ message: String) {
         guard !errors.contains(message) else { return }
@@ -493,7 +493,7 @@ final class MiniAppPage {
     }
 
     /// The place the page opens at, when it was asked for before the page was there.
-    @ObservationIgnored private(set) var start: String?
+    @Published private(set) var start: String?
 
     /// To a place of the page's own (`location.hash`): a page that is up hears `hashchange`, as for a link in it.
     func go(to place: String) {
@@ -506,7 +506,7 @@ final class MiniAppPage {
         if on { ScreenAwake.hold(screenHolder) } else { ScreenAwake.release(screenHolder) }
     }
 
-    @ObservationIgnored private let screenHolder = "miniapp-\(UUID().uuidString)"
+    private let screenHolder = "miniapp-\(UUID().uuidString)"
 }
 
 private extension View {
@@ -615,7 +615,7 @@ private struct MiniAppWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: app.dataStoreId)
+        configuration.websiteDataStore = FPWebsiteDataStores.named(app.dataStoreId)
         configuration.setURLSchemeHandler(MiniAppServer(app: app), forURLScheme: MiniAppServer.scheme)
         configuration.userContentController.add(context.coordinator.messages, name: MiniAppServer.messageName)
         // The SDK's way in (`window.fishpocket`), and no position for frames inside the page: the
@@ -629,7 +629,7 @@ private struct MiniAppWebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         #if DEBUG
-        view.isInspectable = true
+        if #available(iOS 16.4, *) { view.isInspectable = true }
         #endif
         page.webView = view
         bridge.page = page

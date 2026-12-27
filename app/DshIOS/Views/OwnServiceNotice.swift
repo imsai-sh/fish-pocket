@@ -113,13 +113,13 @@ private struct OwnServiceNoticeSheet: View {
             .padding(EdgeInsets(top: 28, leading: 22, bottom: 22, trailing: 22))
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            .fpOnGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 guard abs(height - fit.height) > 0.5 else { return }
                 fit.height = height
                 fit.changed?()
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .fpScrollBounceBehavior(.basedOnSize)
         .background(Palette.background)
         // Swiped away: nothing is set up.
         .onDisappear { answer.give(false) }

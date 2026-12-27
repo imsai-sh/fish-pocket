@@ -1,4 +1,4 @@
-import Observation
+import Combine
 import SwiftUI
 import WidgetKit
 
@@ -19,6 +19,7 @@ final class ShareTargetsWriter {
     /// The look each drawn avatar was drawn from, by file name.
     private var drawn: [String: String] = [:]
     private var pendingWrite: Task<Void, Never>?
+    private let observation = ObservationToken()
 
     private init() {}
 
@@ -29,10 +30,10 @@ final class ShareTargetsWriter {
 
     private func observe() {
         guard let app else { return }
-        let listed = withObservationTracking { Self.listed(in: app) } onChange: { [weak self] in
+        observation.watch([app.objectWillChange, app.botTeam.objectWillChange]) { [weak self] in
             Task { @MainActor in self?.observe() }
         }
-        guard let listed else { return }
+        guard let listed = Self.listed(in: app) else { return }
         pendingWrite?.cancel()
         pendingWrite = Task { [weak self] in
             try? await Task.sleep(for: Self.debounce)
@@ -110,7 +111,7 @@ final class ShareTargetsWriter {
     private func draw(_ avatar: some View, look: String, to url: URL) {
         let name = url.lastPathComponent
         guard let app, drawn[name] != look || !FileManager.default.fileExists(atPath: url.path) else { return }
-        let renderer = ImageRenderer(content: avatar.environment(app))
+        let renderer = ImageRenderer(content: avatar.fpEnvironment(app))
         renderer.scale = 3
         if let data = renderer.uiImage?.pngData() {
             try? data.write(to: url, options: .atomic)

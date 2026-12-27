@@ -6,8 +6,8 @@ import SwiftUI
 /// is, and looks like it: the request is typed there, on this page, and sending it starts the
 /// conversation that makes the app.
 struct MiniAppsPage: View {
-    @Environment(AppModel.self) private var model
-    @State private var store = MiniAppStore.shared
+    @EnvironmentObject private var model: AppModel
+    @StateObject private var store = MiniAppStore.shared
     @State private var deleting: MiniApp?
     @State private var addingToHome: AddToHomeScreenSheet.Target?
     /// An app's sessions or permissions, from its menu.
@@ -88,7 +88,7 @@ struct MiniAppsPage: View {
         // The page's own size, not its content's: a grid laid out for a wider page (a sheet's first
         // pass at the window's width, an iPad turned upright) would hold the content at that width.
         // The size is already what shows between the bars and beside the screen's edges.
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { LayoutLoopGuard.tick("MiniAppsPage.size"); page = $0 }
+        .fpOnGeometryChange(for: CGSize.self) { $0.size } action: { LayoutLoopGuard.tick("MiniAppsPage.size"); page = $0 }
         // As in a conversation: any drag on the page or a tap on it puts the bar's keyboard away.
         // The tap a moment later, so an icon under the finger opens first.
         .scrollDismissesKeyboard(.immediately)
@@ -100,7 +100,7 @@ struct MiniAppsPage: View {
         .conversationDock { MiniAppRequestBar(first: mine.isEmpty) }
         .conversationBackground()
         .navigationTitle(Self.tabTitle)
-        .toolbarTitleDisplayMode(.inline)
+        .fpToolbarTitleDisplayMode(.inline)
         .toolbar {
             if MiniAppTransfer.available {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -277,7 +277,7 @@ struct MiniAppsPage: View {
 private struct MiniAppRequestBar: View {
     /// No app of the user's own yet: ideas over the bar, and the bar asks what they want.
     let first: Bool
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @State private var text = ""
     @FocusState private var typing: Bool
 
@@ -323,7 +323,7 @@ private struct MiniAppRequestBar: View {
         // The ideas scroll past the bar's padding to the screen's edge, not into the safe area
         // beside it. Cut at the sides only.
         .mask { Rectangle().padding(.vertical, -200) }
-        .onChange(of: typing) { _, now in
+        .fpOnChange(of: typing) { _, now in
             if now && text.isEmpty { text = Self.opening } else if !now && text == Self.opening { text = "" }
         }
     }
@@ -352,7 +352,7 @@ private struct MiniAppRequestBar: View {
             }
             .padding(.horizontal, 4)
         }
-        .scrollClipDisabled()
+        .fpScrollClipDisabled()
     }
 
     /// The composer's: ink once there is something to send. With nothing yet it opens the keyboard.

@@ -78,7 +78,7 @@ struct VoiceMessageBubble: View {
                         ProgressView().controlSize(.small)
                     } else {
                         Image(systemName: "waveform")
-                            .symbolEffect(.variableColor.iterative.dimInactiveLayers, isActive: playing)
+                            .fpSymbolVariableColor(isActive: playing, dimInactiveLayers: true)
                             .foregroundStyle(playing ? Palette.spot : Palette.ink)
                     }
                 }

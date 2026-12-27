@@ -20,7 +20,7 @@
 # venv of the build machine's Python 3.15 (PYTHON, default python3.15) is told
 # to answer as iOS: sys.platform, platform and sysconfig, with the target's
 # sysconfig taken from the python.org Python.xcframework the app embeds
-# (vendor/python/ios, untouched), retargeted from iOS 13 to the app's iOS 17.
+# (vendor/python/ios, untouched), retargeted from iOS 13 to the app's iOS 16.2.
 # meson-python then writes the meson cross file itself, setuptools takes the
 # compiler and flags from that sysconfig, and both use the xcframework's clang
 # wrappers. cibuildwheel itself is not used: it builds against its own pinned
@@ -48,7 +48,7 @@ downloads="$dir/downloads"
 work="$dir/work"
 xcframework="$root/vendor/python/ios/Python.xcframework"
 python="${PYTHON:-python3.15}"
-target="17.0"
+target="16.2"
 jobs="$(sysctl -n hw.ncpu)"
 
 # Build tools, installed into the build venv before it turns into iOS. numpy's

@@ -21,7 +21,7 @@ struct CandidatePanel: View {
     let showAll: () -> Void
     /// What a hardware Return does while the panel is up, kept current as the rows change.
     let onReturn: (ReturnChoice) -> Void
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.botComposer) private var bot
     @State private var references: [Row] = []
     @State private var searched = false
@@ -84,7 +84,7 @@ struct CandidatePanel: View {
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.grouped, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .onChange(of: rows.map(\.id) + [String(hit.trigger), String(searched)], initial: true) {
+        .fpOnChange(of: rows.map(\.id) + [String(hit.trigger), String(searched)], initial: true) {
             if let first = rows.first { onReturn(.pick(first.candidate)) }
             else { onReturn(hit.trigger == "/" || searched ? .send : .wait) }
         }
@@ -242,7 +242,7 @@ struct CandidateList: View {
     @State private var quoted: Bool
     @State private var references: [CandidatePanel.Row] = []
     @State private var searched = false
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.botComposer) private var bot
 
     init(model: SessionModel, context: ComposerContext, trigger: Character, query: String = "", quoted: Bool = false, leading: Bool = true, pick: @escaping (Candidate) -> Void) {
@@ -367,7 +367,7 @@ struct AttachmentRail: View {
                     .padding(.top, 4)
                     .padding(.trailing, 4)
                 }
-                .onChange(of: composer.attachments.count) { old, new in
+                .fpOnChange(of: composer.attachments.count) { old, new in
                     if new > old, let last = composer.attachments.last { withAnimation { proxy.scrollTo(last.id, anchor: .trailing) } }
                 }
             }

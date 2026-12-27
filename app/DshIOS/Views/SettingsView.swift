@@ -29,7 +29,7 @@ extension SettingsView {
 }
 
 private struct SettingsList: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var engine: NodeEngine
     @Environment(\.openSession) private var openSession
     @State private var pluginCount: Int?
@@ -70,7 +70,7 @@ private struct SettingsList: View {
             } footer: {
                 Text("关掉后，主屏幕和锁屏小组件只显示数量和状态。设备锁定时，标题总会被打码。")
             }
-            .onChange(of: widgetTitles) { WidgetSnapshotWriter.shared.refresh() }
+            .fpOnChange(of: widgetTitles) { WidgetSnapshotWriter.shared.refresh() }
 
             Section {
                 if let theme = mirror.namespace("ui-theme") {
@@ -97,7 +97,7 @@ private struct SettingsList: View {
                     Label("语言", systemImage: "globe")
                 }
                 .pickerValueTint()
-                .onChange(of: languageChoice) { _, value in
+                .fpOnChange(of: languageChoice) { _, value in
                     AppLanguage.chosen = value == "system" ? nil : value
                     languageChanged = true
                 }
@@ -120,7 +120,7 @@ private struct SettingsList: View {
             if Telemetry.available {
                 Section {
                     Toggle(isOn: $telemetryOn) { Label("使用统计", systemImage: "chart.bar") }
-                        .onChange(of: telemetryOn) { _, on in Telemetry.setEnabled(on) }
+                        .fpOnChange(of: telemetryOn) { _, on in Telemetry.setEnabled(on) }
                 } footer: {
                     Text("默认关闭。打开后发送功能的使用和出错情况，用来改进 App 和排查问题，不包含聊天记录、文件和你写的任何内容。登录 Fish Pocket 账号时，统计会和你的账号对应。")
                 }
@@ -190,7 +190,7 @@ private struct SettingsList: View {
 
 /// 设置 → 高级: the pages for people who look under the hood.
 private struct AdvancedSettingsPage: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var engine: NodeEngine
     @State private var showWeb = false
     @State private var showCordis = false
@@ -254,7 +254,7 @@ private struct UpdateRow: View {
 
 /// 设置 → 关于: versions, storage and how the engine is doing.
 private struct AboutPage: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var engine: NodeEngine
     let engineVersion: String?
 
@@ -308,7 +308,7 @@ private struct AboutPage: View {
 /// 关于 in the mainland edition: the filing details the service sends, where to report and complain,
 /// and the user agreement and privacy policy.
 private struct MainlandAboutSections: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -384,7 +384,7 @@ private struct MainlandAboutSections: View {
 
 /// 全部设置: every settings namespace, by topic.
 private struct AllSettingsPage: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
 
     private var mirror: SettingsMirror { app.settings }
 
@@ -570,7 +570,7 @@ private struct EngineLogView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
         }
-        .defaultScrollAnchor(.bottom)
+        .fpDefaultScrollAnchor(.bottom)
         .background(Palette.grouped)
         .safeAreaInset(edge: .top, spacing: 0) {
             LogPrivacyNote()

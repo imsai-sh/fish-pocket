@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import LocalAuthentication
-import Observation
+import Combine
 import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
@@ -35,8 +35,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// screen has to have been touched, or text typed, in the last few minutes (`idle`). A call is use
 /// throughout, as it hangs up by itself once nobody has spoken for a few minutes.
 @MainActor
-@Observable
-final class Wellbeing {
+final class Wellbeing: ObservableObject {
     static let shared = Wellbeing()
 
     /// The mainland edition. Debug builds take `-dshWellbeing on|off`.
@@ -217,40 +216,40 @@ final class Wellbeing {
         case notice, limit, night, blocked
     }
 
-    private(set) var settings: Settings
+    @Published private(set) var settings: Settings
     /// Reminders not yet seen, oldest first: an alert over the app, or a card on the call screen.
-    private(set) var pending: [Reminder] = []
+    @Published private(set) var pending: [Reminder] = []
     /// The first of `pending` is up as an alert.
-    private(set) var alertUp = false
+    @Published private(set) var alertUp = false
     /// Minor mode's time for today is used up.
-    private(set) var limitReached = false
+    @Published private(set) var limitReached = false
     /// Minor mode's night: 22:00 to 6:00, unless the guardian opened it.
-    private(set) var nightLocked = false
+    @Published private(set) var nightLocked = false
     /// Until when what minor mode keeps behind the guardian's passcode (`GuardianLock`) stays open:
     /// a while after the passcode was last entered, so a guardian helping out is not asked at every step.
-    private(set) var guardianOpenUntil: Date?
+    @Published private(set) var guardianOpenUntil: Date?
     /// The help card, by the conversation it is shown in.
-    private(set) var help: [String: Help] = [:]
+    @Published private(set) var help: [String: Help] = [:]
     /// Conversations whose help card the account texted the emergency contact for.
-    private(set) var contactTexted: Set<String> = []
+    @Published private(set) var contactTexted: Set<String> = []
 
     /// The app, for its Fish Pocket account (`accessGate`).
-    @ObservationIgnored private(set) weak var app: AppModel?
+    private(set) weak var app: AppModel?
 
-    @ObservationIgnored private var usage: Usage
-    @ObservationIgnored private var appActive = false
+    @Published private var usage: Usage
+    @Published private var appActive = false
     /// The last touch on the screen or key typed, in any window of the app.
-    @ObservationIgnored private var lastTouch: Date?
-    @ObservationIgnored private var botScreens: Set<String> = []
-    @ObservationIgnored private var using = false
-    @ObservationIgnored private var botSince: Date?
-    @ObservationIgnored private var callSince: Date?
-    @ObservationIgnored private var appSince: Date?
-    @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var noticeOffered = false
-    @ObservationIgnored private weak var noticeController: UIViewController?
-    @ObservationIgnored private weak var profileController: UIViewController?
-    @ObservationIgnored private weak var alert: UIAlertController?
+    @Published private var lastTouch: Date?
+    @Published private var botScreens: Set<String> = []
+    @Published private var using = false
+    @Published private var botSince: Date?
+    @Published private var callSince: Date?
+    @Published private var appSince: Date?
+    @Published private var timer: Timer?
+    @Published private var noticeOffered = false
+    private weak var noticeController: UIViewController?
+    private weak var profileController: UIViewController?
+    private weak var alert: UIAlertController?
 
     // Debug builds run the clocks faster with `-dshWellbeingScale <n>`: n seconds count for each one.
     #if DEBUG
@@ -979,7 +978,7 @@ final class Wellbeing {
 
     /// What the Keychain holds now, so it is written only when the age or minor mode changes, not at
     /// every mark of the clocks.
-    @ObservationIgnored private var kept: Kept?
+    @Published private var kept: Kept?
 
     private func save() {
         guard let data = try? JSONEncoder().encode(Stored(settings: settings, usage: usage)) else { return }

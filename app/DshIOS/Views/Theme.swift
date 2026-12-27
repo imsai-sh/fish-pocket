@@ -709,10 +709,10 @@ struct BarTitleRoom<Label: View, Content: View>: View {
         label()
             .hidden()
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { LayoutLoopGuard.tick("BarTitleRoom.given"); given = $0 }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { LayoutLoopGuard.tick("BarTitleRoom.given"); given = $0 }
             .background {
                 label().fixedSize().hidden()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { LayoutLoopGuard.tick("BarTitleRoom.full"); full = $0 }
+                    .fpOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { LayoutLoopGuard.tick("BarTitleRoom.full"); full = $0 }
             }
             .accessibilityHidden(true)
             .overlay { content(room) }
@@ -741,7 +741,7 @@ private struct StatusBarSoftening: View {
             .frame(height: height + 10)
             .frame(maxWidth: .infinity, alignment: .top)
             // Read here, inside: outside `ignoresSafeArea` the frame is the safe area's, below the bars.
-            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 1 } action: { underStatusBar = $0 }
+            .fpOnGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 1 } action: { underStatusBar = $0 }
             .ignoresSafeArea(edges: .top)
             .opacity(underStatusBar ? 1 : 0)
             .allowsHitTesting(false)
@@ -783,12 +783,12 @@ private struct FocusTap: UIViewRepresentable {
 private struct DockReport: ViewModifier {
     /// The fallback edge of a tab's pages rather than a dock of its own.
     var edge = false
-    @Environment(BottomDocks.self) private var docks: BottomDocks?
+    @Environment(\.bottomDocksOrNil) private var docks
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { docks?.move(id, to: $0) }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { docks?.move(id, to: $0) }
             .onAppear { docks?.show(id, edge: edge) }
             .onDisappear { docks?.hide(id) }
     }

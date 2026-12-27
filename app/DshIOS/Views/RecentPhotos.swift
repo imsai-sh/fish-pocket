@@ -11,7 +11,7 @@ struct RecentPhotos: View {
     let draft: LibraryDraft
     /// What is ticked, for the tray's button.
     @Binding var pick: LibraryPick
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @State private var picked: [PhotosPickerItem]
     /// Which of them are videos: what the picker says of a photo tapped here, what the draft
@@ -60,15 +60,8 @@ struct RecentPhotos: View {
         Color.clear
             .frame(height: Self.height)
             .overlay(alignment: .bottom) {
-                PhotosPicker(selection: $picked, selectionBehavior: .continuousAndOrdered,
-                             matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
-                             photoLibrary: .shared()) {
-                    EmptyView()
-                }
-                .photosPickerStyle(.compact)
-                .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
-                .frame(height: Self.height + Self.topGap)
+                picker
+                    .frame(height: Self.height + Self.topGap)
                 // White numbers on the dark ink in both looks: by the tint on iOS 18, by the look
                 // from 26. iOS 17 numbers on its own blue, whatever the tint.
                 .tint(Self.numbers)
@@ -79,25 +72,63 @@ struct RecentPhotos: View {
             }
             .clipped()
             .onAppear { count() }
-            .onChange(of: picked) { old, new in
-                let now = Set(new.compactMap(\.itemIdentifier))
-                let inDraft = Set(draft.assets())
-                for asset in inDraft.subtracting(now) { draft.remove(asset) }
-                let before = Set(old.compactMap(\.itemIdentifier))
-                for item in new {
-                    guard let asset = item.itemIdentifier, !before.contains(asset) else { continue }
-                    if item.isMovie { movies.insert(asset) }
-                    guard !inDraft.contains(asset) else { continue }
-                    Task { await add(item, asset: asset) }
-                }
-                let changed = now.symmetricDifference(before)
-                if !changed.isEmpty, !changed.isSubset(of: dropping) {
-                    Haptics.select()
-                    touched = true
-                }
-                dropping.subtract(changed)
-                count()
+    }
+
+    /// The embedded picker. The compact style, its hidden accessories and capabilities are iOS 17;
+    /// before it the plain picker stands in, with the system's own bar and search. Both write
+    /// straight into `writeback`: routing the change through `onChange` compared
+    /// `[PhotosPickerItem]` with `Equatable`, which was unreliable before iOS 17 — a tick was
+    /// then silently ignored, the photo never reached the draft.
+    @ViewBuilder
+    private var picker: some View {
+        if #available(iOS 17.0, *) {
+            PhotosPicker(selection: writeback, selectionBehavior: .continuousAndOrdered,
+                         matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
+                         photoLibrary: .shared()) {
+                EmptyView()
             }
+            .photosPickerStyle(.compact)
+            .photosPickerAccessoryVisibility(.hidden, edges: .all)
+            .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
+        } else {
+            PhotosPicker(selection: writeback, matching: .any(of: [.images, .videos]),
+                         preferredItemEncoding: .current, photoLibrary: .shared()) {
+                EmptyView()
+            }
+        }
+    }
+
+    /// The picker's selection, handled at write-back time.
+    private var writeback: Binding<[PhotosPickerItem]> {
+        Binding(get: { picked }, set: { items in
+            let previous = picked
+            picked = items
+            itemsChanged(from: previous, to: items)
+        })
+    }
+
+    private func itemsChanged(from old: [PhotosPickerItem], to new: [PhotosPickerItem]) {
+        let now = Set(new.compactMap(\.itemIdentifier))
+        let inDraft = Set(draft.assets())
+        for asset in inDraft.subtracting(now) { draft.remove(asset) }
+        let before = Set(old.compactMap(\.itemIdentifier))
+        for item in new {
+            if let asset = item.itemIdentifier {
+                if item.isMovie { movies.insert(asset) }
+                guard !before.contains(asset), !inDraft.contains(asset) else { continue }
+                Task { await add(item, asset: asset) }
+            } else {
+                // The picker gave no identifier back (seen before iOS 17): load it as it is.
+                Task { await add(item, asset: "picked-\(UUID().uuidString)") }
+            }
+        }
+        let changed = now.symmetricDifference(before)
+        if !changed.isEmpty, !changed.isSubset(of: dropping) {
+            Haptics.select()
+            touched = true
+        }
+        dropping.subtract(changed)
+        count()
     }
 
     private func count() {
@@ -170,7 +201,7 @@ extension View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.25), value: pick.shown)
+        .animation(.fpSnappy(duration: 0.25), value: pick.shown)
     }
 }
 
@@ -212,7 +243,18 @@ extension ComposerModel {
             noteLibraryAsset(asset)
             return nil
         }
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
+        // The raw bytes first. Before iOS 17 that can come back empty (an iCloud photo, a
+        // HEIC), so the failure falls back to the system-decoded image instead of dropping
+        // the pick silently.
+        if let data = try? await item.loadTransferable(type: Data.self) {
+            if let refusal = addImage(data: data, origin: .library) { return refusal }
+            noteLibraryAsset(asset)
+            return nil
+        }
+        guard let url = try? await item.loadTransferable(type: URL.self),
+              let data = try? Data(contentsOf: url) else {
+            return String(localized: "图片读取失败，请重试")
+        }
         if let refusal = addImage(data: data, origin: .library) { return refusal }
         noteLibraryAsset(asset)
         return nil

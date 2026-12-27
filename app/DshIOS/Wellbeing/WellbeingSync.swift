@@ -20,6 +20,7 @@ final class WellbeingSync {
     private var lastUsage: Date?
     private var pushing: Task<Void, Never>?
     private var pushAgain = false
+    private let observation = ObservationToken()
 
     private static let path = "v1/me/wellbeing"
     private static let syncEvery: TimeInterval = 10 * 60
@@ -38,11 +39,10 @@ final class WellbeingSync {
     /// Signing in brings the account's copy, and settles what Bots keep paused.
     private func follow() {
         guard let app else { return }
-        let now = withObservationTracking {
-            app.fishPocket.signedIn && !app.fishPocket.phoneRequired
-        } onChange: {
+        observation.watch([app.objectWillChange, app.fishPocket.objectWillChange]) {
             Task { @MainActor in WellbeingSync.shared.follow() }
         }
+        let now = app.fishPocket.signedIn && !app.fishPocket.phoneRequired
         guard now != signedIn else { return }
         signedIn = now
         MinorChats.shared.settle()

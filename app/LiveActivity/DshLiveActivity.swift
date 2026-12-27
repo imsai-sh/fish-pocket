@@ -193,18 +193,32 @@ private struct ApprovalButtons: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button(intent: AnswerApprovalIntent(eventId: approval.eventId, agentId: approval.agentId, allow: false)) {
-                Text("拒绝").frame(maxWidth: .infinity)
+            // Live Activity buttons (`Button(intent:)`) are iOS 17; on 16 the labels show alone.
+            if #available(iOS 17.0, *) {
+                Button(intent: AnswerApprovalIntent(eventId: approval.eventId, agentId: approval.agentId, allow: false)) {
+                    denyLabel
+                }
+                .tint(.gray)
+                Button(intent: AnswerApprovalIntent(eventId: approval.eventId, agentId: approval.agentId, allow: true)) {
+                    allowLabel
+                }
+                .tint(Tint.waiting)
+            } else {
+                denyLabel
+                allowLabel
             }
-            .tint(.gray)
-            Button(intent: AnswerApprovalIntent(eventId: approval.eventId, agentId: approval.agentId, allow: true)) {
-                Text("允许").fontWeight(.semibold).frame(maxWidth: .infinity)
-            }
-            .tint(Tint.waiting)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .font(.subheadline)
+    }
+
+    private var denyLabel: some View {
+        Text("拒绝").frame(maxWidth: .infinity)
+    }
+
+    private var allowLabel: some View {
+        Text("允许").fontWeight(.semibold).frame(maxWidth: .infinity)
     }
 }
 
@@ -247,7 +261,7 @@ private struct CompactLeading: View {
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Tint.of(state.phase))
-                    .contentTransition(.symbolEffect(.replace))
+                    .fpSymbolReplace()
             } else {
                 Dot(phase: state.phase)
             }

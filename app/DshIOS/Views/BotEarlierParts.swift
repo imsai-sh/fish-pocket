@@ -6,7 +6,7 @@ import SwiftUI
 /// first page loads as soon as the start of the current part is in, the next ones as the reader
 /// nears the top, and a line with the time each part started stands between the parts.
 struct BotEarlierParts: View {
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @Environment(\.timelineScroll) private var scroll
     let sessionId: String
     @State private var items: [JSON] = []
@@ -54,7 +54,7 @@ struct BotEarlierParts: View {
             }
             .buttonStyle(.plain)
             // A screen ahead of the reader, as the web's 600 px margin.
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+            .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
                 nearTop = $0 > scroll.top - 600
                 inView = $0 > scroll.top
             }
@@ -206,7 +206,7 @@ struct BotEarlierPartsSheet: View {
                         .padding(.vertical, 12)
                 }
                 .modifier(TimelineAnchor())
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
+                .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
                 .environment(\.timelineScroll, TimelineScroll(box, top: top) { id in
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(60))

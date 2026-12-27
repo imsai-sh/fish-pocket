@@ -33,7 +33,7 @@ struct DrawerView: View {
         case conversation
     }
 
-    @Environment(AppModel.self) private var app
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var engine: NodeEngine
     let selection: String?
     /// Where a new conversation from the top button goes: the current session's workspace.
@@ -74,8 +74,8 @@ struct DrawerView: View {
     @State private var remoteHits: [String: String] = [:]
     @State private var remoteMore = false
     @State private var searching = false
-    @State private var phoneControl = PhoneControlService()
-    @State private var miniApps = MiniAppStore.shared
+    @StateObject private var phoneControl = PhoneControlService()
+    @StateObject private var miniApps = MiniAppStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var removingWorkspace: Workspace?
     @State private var showNewWorkspace = false
@@ -100,9 +100,9 @@ struct DrawerView: View {
             }
         }
         .task(id: search) { await searchRemote() }
-        .onChange(of: groupBy) { Haptics.select() }
-        .onChange(of: selection) { revealSelection() }
-        .onChange(of: selectionRowGroupId) { revealSelection() }
+        .fpOnChange(of: groupBy) { Haptics.select() }
+        .fpOnChange(of: selection) { revealSelection() }
+        .fpOnChange(of: selectionRowGroupId) { revealSelection() }
         .confirmationDialog("删除「\(removingWorkspace?.displayTitle ?? "")」？", isPresented: Binding(get: { removingWorkspace != nil }, set: { if !$0 { removingWorkspace = nil } }), titleVisibility: .visible) {
             Button("删除工作区", role: .destructive) {
                 if let workspace = removingWorkspace {
@@ -137,7 +137,7 @@ struct DrawerView: View {
             .task(id: scenePhase) {
                 if scenePhase == .active { await app.fishPocket.loadInviteStatus() }
             }
-            .onChange(of: scenePhase) { _, phase in
+            .fpOnChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     Task { await phoneControl.refresh() }
                     Task { await app.fishPocket.loadAppOptions() }
@@ -145,7 +145,7 @@ struct DrawerView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .onChange(of: searchRequest) { openSearch() }
+        .fpOnChange(of: searchRequest) { openSearch() }
         .sheet(isPresented: $showInvites) {
             SheetStack { FishPocketInvitePage() }.inkTint().sheetNotices()
         }
@@ -178,11 +178,11 @@ struct DrawerView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The system's field in the bar, out of sight above the list until it is pulled down; what
         // is typed turns the list into the matches.
-        .searchable(text: $search, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索会话")
+        .fpSearchable(text: $search, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索会话")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         // ⌘F and the like.
-        .onChange(of: searchRequest) { searchActive = true }
+        .fpOnChange(of: searchRequest) { searchActive = true }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { viewMenu(compact: true) }
             ToolbarItem(placement: .topBarTrailing) {
@@ -263,7 +263,7 @@ struct DrawerView: View {
             }
             .background(Palette.background)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $search, isPresented: $searchActive, prompt: "搜索会话")
+            .fpSearchable(text: $search, isPresented: $searchActive, prompt: "搜索会话")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .searchFieldAtBottom()
@@ -271,10 +271,10 @@ struct DrawerView: View {
         }
         .inkTint()
         .opacity(searchShown ? 1 : 0)
-        .presentationBackground(.clear)
+        .fpPresentationBackground(.clear)
         .onAppear { withAnimation(.easeOut(duration: 0.2)) { searchShown = true } }
         // The field's own ✕ (取消 before iOS 26) is the way out.
-        .onChange(of: searchActive) { if !searchActive { closeSearch() } }
+        .fpOnChange(of: searchActive) { if !searchActive { closeSearch() } }
     }
 
     private func openSearch() {
@@ -286,7 +286,9 @@ struct DrawerView: View {
     private func closeSearch() {
         guard searchOpen, searchShown else { return }
         searchActive = false
-        withAnimation(.easeIn(duration: 0.15)) { searchShown = false } completion: {
+        fpWithAnimationCompletion(.easeIn(duration: 0.15), duration: 0.15) {
+            searchShown = false
+        } completion: {
             search = ""
             withoutAnimation { searchOpen = false }
         }
@@ -577,7 +579,7 @@ struct DrawerView: View {
     private func zoneMoreRow(_ all: Binding<Bool>) -> some View {
         Button {
             Haptics.select()
-            withAnimation(.snappy(duration: 0.2)) { all.wrappedValue.toggle() }
+            withAnimation(.fpSnappy(duration: 0.2)) { all.wrappedValue.toggle() }
         } label: {
             Text(all.wrappedValue ? "收起" : "查看全部")
                 .font(.footnote)
@@ -831,7 +833,7 @@ struct DrawerView: View {
         let offline = group.device?.online == false
         return Button {
             Haptics.select()
-            withAnimation(.snappy(duration: 0.2)) { setExpanded(group, !open) }
+            withAnimation(.fpSnappy(duration: 0.2)) { setExpanded(group, !open) }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: group.symbol == "folder" ? (open ? "folder" : "folder.fill") : group.symbol)
@@ -900,7 +902,7 @@ struct DrawerView: View {
     private func moreRow(_ group: SessionGroup, shown: Int) -> some View {
         let hidden = group.rows.count - shown
         return Button {
-            withAnimation(.snappy(duration: 0.2)) {
+            withAnimation(.fpSnappy(duration: 0.2)) {
                 if hidden > 0 {
                     watermark[group.id] = hidden <= Self.moreRows ? group.rows.count : shown + Self.moreRows
                 } else {

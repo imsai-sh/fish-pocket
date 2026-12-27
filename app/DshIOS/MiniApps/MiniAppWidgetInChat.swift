@@ -150,9 +150,9 @@ private struct MiniAppWidgetAtWork: View {
             if on {
                 content
                     .environment(\.miniAppWidgetTicks, near && !ScrollWatch.shared.scrolling)
-                    .onGeometryChange(for: Bool.self) { proxy in
+                    .fpOnGeometryChange(for: Bool.self) { proxy in
                         // Outside a scroll view (a sheet that shows one widget) it is simply there.
-                        proxy.bounds(of: .scrollView)?.insetBy(dx: 0, dy: -MiniAppWidgetAtWork.margin).intersects(CGRect(origin: .zero, size: proxy.size)) ?? true
+                        proxy.fpScrollViewBounds?.insetBy(dx: 0, dy: -MiniAppWidgetAtWork.margin).intersects(CGRect(origin: .zero, size: proxy.size)) ?? true
                     } action: { seen in
                         near = seen
                     }
@@ -174,13 +174,13 @@ private struct MiniAppWidgetAtWork: View {
 /// Whether something is being scrolled by hand. The main run loop is in its tracking mode from the
 /// touch that starts a scroll until the scroll has come to rest, so watching it enter and leave that
 /// mode says so without anything measured on each frame.
-@MainActor @Observable
-final class ScrollWatch {
+@MainActor 
+final class ScrollWatch: ObservableObject {
     static let shared = ScrollWatch()
-    private(set) var scrolling = false
-    @ObservationIgnored private var tracking = false
-    @ObservationIgnored private var left: CFTimeInterval = 0
-    @ObservationIgnored private var settling = false
+    @Published private(set) var scrolling = false
+    @Published private var tracking = false
+    @Published private var left: CFTimeInterval = 0
+    @Published private var settling = false
     /// The run loop may leave the mode and come straight back between two touches of one scroll:
     /// only having stayed out this long counts as the end.
     private static let rest: CFTimeInterval = 0.2
@@ -228,7 +228,7 @@ private struct MiniAppWidgetFitted<Content: View>: View {
         Color.clear
             .frame(height: size.height * scale)
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .fpOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
                 // A widget without a background of its own has nearly the card's.
                 content
@@ -241,15 +241,15 @@ private struct MiniAppWidgetFitted<Content: View>: View {
 
 /// One widget at one size, drawn for as long as a chat shows it. Every card of the same app shares
 /// it: a long conversation may link to an app ten times, and its script still runs once.
-@MainActor @Observable
-final class MiniAppWidgetLive {
+@MainActor 
+final class MiniAppWidgetLive: ObservableObject {
     let widget: MiniAppWidgetInfo
     let size: String
-    private(set) var picture: MiniAppWidgetPicture?
-    private(set) var failed = false
-    @ObservationIgnored private var viewers = 0
-    @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private static var all: [String: MiniAppWidgetLive] = [:]
+    @Published private(set) var picture: MiniAppWidgetPicture?
+    @Published private(set) var failed = false
+    @Published private var viewers = 0
+    @Published private var work: Task<Void, Never>?
+    private static var all: [String: MiniAppWidgetLive] = [:]
 
     private init(widget: MiniAppWidgetInfo, size: String) {
         self.widget = widget
@@ -358,12 +358,12 @@ private struct MiniAppWidgetChoices: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxX } action: { end = $0 }
+                .fpOnGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxX } action: { end = $0 }
             }
-            .coordinateSpace(.named(Self.space))
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .fpCoordinateSpace(Self.space)
+            .fpOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .fpScrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .mask {
                 HStack(spacing: 0) {
                     Rectangle()
@@ -375,8 +375,8 @@ private struct MiniAppWidgetChoices: View {
             // The one picked in sight, as the chat shows it, after another is picked, and when the row
             // gets narrower than it was (a Duo half-opened under it).
             .onAppear { row.scrollTo(picked) }
-            .onChange(of: picked) { withAnimation(.snappy) { row.scrollTo(picked) } }
-            .onChange(of: width) { row.scrollTo(picked) }
+            .fpOnChange(of: picked) { withAnimation(.fpSnappy) { row.scrollTo(picked) } }
+            .fpOnChange(of: width) { row.scrollTo(picked) }
         }
         .fixedSize(horizontal: false, vertical: true)
     }

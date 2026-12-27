@@ -204,8 +204,8 @@ extension View {
     func detailSheet() -> some View {
         presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(36)
-            .presentationBackground(Palette.background)
+            .fpPresentationCornerRadius(36)
+            .fpPresentationBackground(Palette.background)
     }
 }
 

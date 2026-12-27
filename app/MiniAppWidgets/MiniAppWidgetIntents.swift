@@ -66,4 +66,9 @@ struct MiniAppWidgetChoice: WidgetConfigurationIntent {
     var widget: MiniAppWidgetEntity?
 
     init() {}
+
+    // iOS 16 has no default implementation for a widget configuration intent.
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
 }
