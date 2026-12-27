@@ -215,10 +215,7 @@ struct ComposerView: View {
             consumeFocus()
         }
         // The library's own identifiers (`photoLibrary`), so the ＋ tray's photo row shows these ticked.
-        .photosPicker(isPresented: $showPhotos, selection: $photos, maxSelectionCount: max(1, composer.remainingImageSlots), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current, photoLibrary: .shared())
-        .fpOnChange(of: photos) { _, items in
-            Task { await loadPhotos(items) }
-        }
+        .photosPicker(isPresented: $showPhotos, selection: photoSelection, maxSelectionCount: max(1, composer.remainingImageSlots), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current, photoLibrary: .shared())
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in
                 if let refusal = composer.addImage(image, origin: .camera) { app.showToast(refusal) }
@@ -812,12 +809,24 @@ struct ComposerView: View {
     /// A sheet is gone: run what it left behind; the keyboard returns if `refocus` says so and no picker took over.
     private func sheetClosed() {
         sheetUp.wrappedValue = false
-        afterSheet?()
+        let next = afterSheet
         afterSheet = nil
-        // A picker that took over decides when it closes.
-        guard !pickerUp else { return }
-        if refocus && !showPermissions { focused = true }
-        refocus = false
+        if #available(iOS 17.0, *) {
+            next?()
+            guard !pickerUp else { return }
+            if refocus && !showPermissions { focused = true }
+            refocus = false
+        } else {
+            // Before iOS 17 a picker presented while the sheet's dismissal was still running
+            // was swallowed by the system (the 文件 tile did nothing): wait for it to finish.
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                next?()
+                guard !pickerUp else { return }
+                if refocus && !showPermissions { focused = true }
+                refocus = false
+            }
+        }
     }
 
     private var pickerUp: Bool { showPhotos || showCamera || showFiles || showModels }
@@ -876,6 +885,18 @@ struct ComposerView: View {
 
     // MARK: Attachments
 
+    /// The picker's write-back, handled at once: routing it through `onChange` compared
+    /// `[PhotosPickerItem]` with `Equatable`, which was unreliable before iOS 17, and picks
+    /// were silently ignored. The clear after loading lands here too, and an empty write-back
+    /// (the picker closing) is nothing.
+    private var photoSelection: Binding<[PhotosPickerItem]> {
+        Binding(get: { photos }, set: { items in
+            photos = items
+            guard !items.isEmpty else { return }
+            Task { await loadPhotos(items) }
+        })
+    }
+
     private func loadPhotos(_ items: [PhotosPickerItem]) async {
         var refusal: String?
         for item in items {
@@ -885,8 +906,17 @@ struct ComposerView: View {
                 composer.noteLibraryAsset(item.itemIdentifier)
                 continue
             }
-            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
-            if let reason = composer.addImage(data: data, origin: .library) { refusal = reason } else { composer.noteLibraryAsset(item.itemIdentifier) }
+            if let data = try? await item.loadTransferable(type: Data.self) {
+                if let reason = composer.addImage(data: data, origin: .library) { refusal = reason } else { composer.noteLibraryAsset(item.itemIdentifier) }
+                continue
+            }
+            // The bytes may not come through before iOS 17 (an iCloud photo, a HEIC):
+            // fall back to the library's file copy instead of dropping the pick silently.
+            if let url = try? await item.loadTransferable(type: URL.self), let data = try? Data(contentsOf: url) {
+                if let reason = composer.addImage(data: data, origin: .library) { refusal = reason } else { composer.noteLibraryAsset(item.itemIdentifier) }
+            } else if refusal == nil {
+                refusal = String(localized: "图片读取失败，请重试")
+            }
         }
         photos = []
         if let refusal { app.showToast(refusal) }
