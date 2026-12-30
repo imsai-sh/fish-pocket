@@ -57,6 +57,19 @@ enum TelemetryNamesTests {
                                           website: website, installId: "install-1", client: client)?["payload"] ?? .null
         expect(config["data"]["os"].string == "iOS 18.2" && config["data"]["device_model"].string == "iPhone17,1"
                && config["data"]["bots"].double == 2, "the setup carries the system and the model")
+        expect(config["data"]["time_zone"].isNull && config["data"]["storefront"].isNull, "no region while it is unknown")
+
+        var placed = client
+        placed.timeZone = "Asia/Tokyo"
+        placed.storefront = "USA"
+        let region = TelemetryUpload.item(TelemetryUpload.event("config", ["bots": .number(2)], at: at, tag: tag),
+                                          website: website, installId: "install-1", client: placed)?["payload"] ?? .null
+        expect(region["data"]["time_zone"].string == "Asia/Tokyo" && region["data"]["storefront"].string == "USA",
+               "the setup carries the time zone and the App Store's country")
+        expect(region["ip"].string == TelemetryUpload.ip, "and still no real address")
+        let typed = TelemetryUpload.item(TelemetryUpload.event("send.bot.typed", at: at, tag: tag),
+                                         website: website, installId: "install-1", client: placed)?["payload"] ?? .null
+        expect(typed["data"].isNull, "only the setup carries them")
 
         expect(TelemetryUpload.item(TelemetryUpload.event("view", at: at, tag: tag), website: website, installId: "i", client: client) == nil,
                "a page without its name is dropped")

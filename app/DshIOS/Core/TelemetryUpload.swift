@@ -22,6 +22,10 @@ enum TelemetryUpload {
         var model: String
         /// The language the app shows, `zh-Hans`.
         var locale: String
+        /// The device's time zone, `Asia/Shanghai`: roughly where it is, whatever network it is on.
+        var timeZone = ""
+        /// The App Store's country, `CHN`; nil until it has been read.
+        var storefront: String?
     }
 
     /// The same for every install (see above).
@@ -73,10 +77,13 @@ enum TelemetryUpload {
             payload["title"] = .string(screen)
         } else {
             payload["name"] = .string(name)
-            // Umami keeps a visitor's system and device as first seen: the daily setup carries them.
+            // Umami keeps a visitor's system and device as first seen: the daily setup carries them,
+            // and the region, which Umami has no other way to know (every install has the same address).
             if name == "config" {
                 if data["os"] == nil { data["os"] = .string(client.os) }
                 if data["device_model"] == nil { data["device_model"] = .string(client.model) }
+                if !client.timeZone.isEmpty { data["time_zone"] = .string(client.timeZone) }
+                if let storefront = client.storefront, !storefront.isEmpty { data["storefront"] = .string(storefront) }
             }
             if !data.isEmpty { payload["data"] = .object(data) }
         }

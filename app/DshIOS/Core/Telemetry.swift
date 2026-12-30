@@ -201,7 +201,7 @@ final class Telemetry: @unchecked Sendable {
             appendCounters()
             sendSoon = false
         }
-        let installId = Self.installId, client = Self.client
+        let installId = Self.installId, client = Self.clientNow()
         // A long backlog (after days offline) goes over a few rounds of this.
         for _ in 0 ..< 10 {
             let batch: [JSON]? = lock.withLock {
@@ -318,6 +318,16 @@ final class Telemetry: @unchecked Sendable {
             model: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine,
             locale: Bundle.main.preferredLocalizations.first ?? "")
     }()
+
+    /// `client` with where the device is now: its time zone, which changes as the user travels, and
+    /// the App Store's country, read after the app opens. Neither asks for the location.
+    @MainActor
+    private static func clientNow() -> TelemetryUpload.Client {
+        var now = client
+        now.timeZone = TimeZone.autoupdatingCurrent.identifier
+        now.storefront = GlobalEditionOffer.shared.storefront
+        return now
+    }
 
     // MARK: - Disk
 
